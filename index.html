@@ -109,6 +109,14 @@ button{cursor:pointer}
     <h1 style="margin-top:10px">Crea una ruta desde cero</h1>
     <div class="mute small" style="margin-top:4px">Toca el mapa para ir poniendo puntos. Puedes moverte por el mapa arrastrando.</div>
   </div>
+  <section class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div style="font-weight:600">¿Dónde quieres crear la ruta?</div>
+    <div class="small mute" id="zname">Zona: Alborada (ruta de ejemplo)</div>
+    <form id="zform" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px"><input id="zq" type="search" enterkeyhint="search" placeholder="Busca un cerro, vereda o pueblo" aria-label="Buscar un lugar" style="height:46px;border-radius:10px;border:1px solid var(--line);background:#0E1412;padding:0 12px;font-size:16px;color:var(--ink);min-width:0"><button class="ghost" type="submit" style="padding:0 14px">Buscar</button></form>
+    <button class="ghost" id="zme">📍 Usar mi ubicación</button>
+    <div id="zres" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div class="small mute" id="zmsg" hidden></div>
+  </section>
   <button class="toggle" id="snap" aria-pressed="true"><span>Pegar la línea a senderos y calles</span><span id="snapv">Sí</span></button>
   <div class="cmap" id="cmap"></div>
   <div class="small mute" id="chint">Toca el punto de salida.</div>
@@ -118,7 +126,7 @@ button{cursor:pointer}
   <div class="btns"><button class="ghost" id="undo">Deshacer punto</button><button class="ghost" id="clr">Borrar todo</button></div>
   <label class="f">Nombre de la ruta<input id="cname" type="text" placeholder="Ej.: Subida por la quebrada La Honda"></label>
   <button class="cta" id="csave">Guardar y ver su ficha</button>
-  <div class="warnbox">En esta prueba solo puedes dibujar dentro de esta zona. En la versión instalable el mapa cubre cualquier lugar.</div>
+  <div class="small mute">Cada zona mide unos 4 × 4 km. El mapa se arma con datos abiertos: relieve de AWS Terrain Tiles y calles, senderos y quebradas de © colaboradores de OpenStreetMap. La primera vez necesita señal.</div>
 </section>
 
 <div id="viewMode" class="vstack" hidden>
@@ -261,7 +269,7 @@ function load(route){
   R.dist=P[P.length-1][0];R.up=up;R.dn=dn;R.max=mx;R.min=mn;
   R.points=autoPoints(P);
   $('name').textContent=R.name||'Ruta sin nombre';
-  $('sub').textContent=R.created?'Ruta creada por ti · ⚪ sin verificar (nadie la ha corrido todavía)':R.contours?'Ruta de ejemplo: tu GPX de la Alborada':'Ruta subida desde tu teléfono';
+  $('sub').textContent=R.created?'Ruta creada por ti · ⚪ sin verificar (nadie la ha corrido todavía)':R.example?'Ruta de ejemplo: tu GPX de la Alborada':'Ruta subida desde tu teléfono';
   $('stats').innerHTML=[['Distancia',fmtKm(R.dist)+' km'],['Desnivel +',fmtInt(up)+' m'],['Desnivel −',fmtInt(dn)+' m'],['Alt. máx',fmtInt(mx)+' m']].map(s=>`<div class="stat"><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
   $('alts').textContent=fmtInt(mn)+' – '+fmtInt(mx)+' m';
   drawMap();drawProf();plan();
@@ -370,7 +378,7 @@ function plan(){
 
 function baseLayers(contours,O){let s='';
   if(O)s+=O.city.map(d=>`<path d="${d}" fill="#1A2420"/>`).join('');
-  if(contours)s+=contours.map(c=>`<path d="${c.d}" fill="none" stroke="${c.e%100===0?'#34463E':'#1F2A26'}" stroke-width="${c.e%100===0?1.6:1}"/>`).join('');
+  if(contours)s+=contours.map(c=>`<path d="${c.d}" fill="none" stroke="${(c.k??c.e%100===0)?'#34463E':'#1F2A26'}" stroke-width="${(c.k??c.e%100===0)?1.6:1}"/>`).join('');
   if(O){
     s+=O.water_area.map(d=>`<path d="${d}" fill="#244A60"/>`).join('');
     s+=`<g fill="none" stroke-linecap="round" stroke-linejoin="round">`;
@@ -387,12 +395,12 @@ function waterLabels(O,w,h){let svg='';
   return svg}
 function drawMap(){
   const P=R.pts;let w,h,X,Y;
-  if(R.contours){w=R.w;h=R.h;X=p=>p[1];Y=p=>p[2];$('ctxt').textContent='Cada línea = 20 m'}
+  if(R.contours){w=R.w;h=R.h;X=p=>p[1];Y=p=>p[2];$('ctxt').textContent=R.osmErr?'Cada línea = '+(R.cstep||20)+' m · sin calles (no cargaron)':'Cada línea = '+(R.cstep||20)+' m'}
   else{
     const mx=p=>(p[5]+180)/360,my=p=>(1-Math.asinh(Math.tan(p[4]*Math.PI/180))/Math.PI)/2;
     let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;P.forEach(p=>{a=Math.min(a,mx(p));b=Math.max(b,mx(p));c=Math.min(c,my(p));d=Math.max(d,my(p))});
     w=736;const s=(w-120)/Math.max(b-a,(d-c)*1.4,1e-9);h=Math.round((d-c)*s+120);X=p=>60+(mx(p)-a)*s;Y=p=>60+(my(p)-c)*s;
-    $('ctxt').textContent='Curvas: llegan en la versión instalable'}
+    $('ctxt').textContent='Armando el mapa…'}
   let svg=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Mapa de la ruta${R.contours?' con curvas de nivel':''} y sus puntos automáticos">`;
   const O=R.osm;svg+=baseLayers(R.contours,O);
   const line=P.map((p,i)=>(i?'L':'M')+X(p).toFixed(1)+' '+Y(p).toFixed(1)).join('');
@@ -437,7 +445,7 @@ function parseGPX(txt){
   const nm=doc.getElementsByTagName('name')[0];const t0=raw[0].t,t1=raw[raw.length-1].t;
   return{name:nm?nm.textContent.trim():'Mi ruta',pts,realTime:hasT&&t1>t0?(t1-t0)/1000:0,moving:hasT?mt:0,stops};
 }
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{load(parseGPX(await f.text()));setMode('V');window.scrollTo({top:0,behavior:'smooth'})}catch(err){$('sub').textContent='No pude leer ese archivo. Revisa que sea un GPX con recorrido.'}};
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=parseGPX(await f.text());MY.push({name:r.name,tag:'Subida desde tu teléfono',r:()=>r});addTrack(r);load(r);setMode('V');window.scrollTo({top:0,behavior:'smooth'});attachArea(r)}catch(err){$('sub').textContent='No pude leer ese archivo. Revisa que sea un GPX con recorrido.'}};
 
 function sel(id,key,num){const box=$(id);box.querySelectorAll('button').forEach(b=>b.onclick=()=>{box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cfg[key]=+b.dataset.v;cfg.cal=null;plan()})}
 sel('upc','vam');sel('dnc','dn');
@@ -469,21 +477,90 @@ if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dlAp
 
 
 /* ---------- Crear ruta ---------- */
+/* ---------- Mapas en cualquier lugar ---------- */
+const TERR='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/';
+const OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const gpxPx=(la,lo,Z)=>{const n=2**Z*256;return[(lo+180)/360*n,(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*n]};
+const projA=(A,la,lo)=>{const p=gpxPx(la,lo,A.Z);return[p[0]-A.X0*256-A.ox,p[1]-A.Y0*256-A.oy]};
+function pickZ(b,maxPx){for(let Z=15;Z>=11;Z--){const a=gpxPx(b.n,b.w,Z),c=gpxPx(b.s,b.e,Z);if(Math.max(c[0]-a[0],c[1]-a[1])<=maxPx)return Z}return 11}
+function loadImg(u){return new Promise((ok,ko)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>ok(im);im.onerror=()=>ko(new Error('relieve'));im.src=u})}
+async function overpass(q){let last;for(let round=0;round<2;round++){if(round)await new Promise(r=>setTimeout(r,2500));for(const u of OVP){try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),45000);const r=await fetch(u+'?data='+encodeURIComponent(q),{signal:ctl.signal});clearTimeout(tm);if(!r.ok)throw new Error('osm '+r.status);return await r.json()}catch(e){last=e}}}throw last}
+function blur(g,w,h){const t=new Float32Array(g.length);for(let p=0;p<2;p++){for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;t[i]=(g[i-(x>0)]+g[i]+g[i+(x<w-1)])/3}for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;g[i]=(t[i-(y>0)*w]+t[i]+t[i+(y<h-1)*w])/3}}}
+function joinSegs(arr){const n=arr.length/2,used=new Uint8Array(n),key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10),m=new Map();
+  for(let s=0;s<n;s++)for(let e=0;e<2;e++){const k=key(arr[2*s+e]);let l=m.get(k);if(!l)m.set(k,l=[]);l.push(2*s+e)}
+  const out=[];for(let s=0;s<n;s++){if(used[s])continue;used[s]=1;const head=[],tail=[arr[2*s],arr[2*s+1]];
+    for(let dir=0;dir<2;dir++){let end=dir?arr[2*s]:arr[2*s+1];for(;;){const l=m.get(key(end));let nx=-1;if(l)for(const se of l)if(!used[se>>1]){nx=se;break}if(nx<0)break;const q=nx>>1;used[q]=1;end=arr[2*q+(1-(nx&1))];(dir?head:tail).push(end)}}
+    out.push(head.reverse().concat(tail))}return out}
+function contourPaths(g,gw,gh,S,step,thick){let lo=Infinity,hi=-Infinity;for(const v of g){if(v<lo)lo=v;if(v>hi)hi=v}
+  const segs=new Map();
+  for(let j=0;j<gh-1;j++)for(let i=0;i<gw-1;i++){const a=g[j*gw+i],b=g[j*gw+i+1],c=g[(j+1)*gw+i+1],d=g[(j+1)*gw+i];const mn=Math.min(a,b,c,d),mx=Math.max(a,b,c,d);
+    for(let L=Math.floor(mn/step)*step+step;L<mx;L+=step){const p=[];const ed=(v1,v2,x1,y1,x2,y2)=>{if((v1<L)!==(v2<L)){const t=(L-v1)/(v2-v1);p.push([(x1+(x2-x1)*t)*S,(y1+(y2-y1)*t)*S])}};
+      ed(a,b,i,j,i+1,j);ed(b,c,i+1,j,i+1,j+1);ed(d,c,i,j+1,i+1,j+1);ed(a,d,i,j,i,j+1);
+      if(p.length>=2){let arr=segs.get(L);if(!arr)segs.set(L,arr=[]);arr.push(p[0],p[1]);if(p.length===4)arr.push(p[2],p[3])}}}
+  const out=[];[...segs.keys()].sort((x,y)=>x-y).forEach(L=>{const d=joinSegs(segs.get(L)).filter(l=>l.length>3).map(l=>'M'+l.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')).join('');if(d)out.push({e:L,d,k:L%thick===0})});return out}
+const MAJOR=/^(motorway|trunk|primary|secondary|tertiary)(_link)?$/,PATHS=/^(track|path|footway|bridleway|steps|cycleway)$/;
+async function buildArea(bb,say=()=>{}){
+  const Z=pickZ(bb,bb.maxPx||1000),a=gpxPx(bb.n,bb.w,Z),c=gpxPx(bb.s,bb.e,Z);
+  const X0=Math.floor(a[0]/256),Y0=Math.floor(a[1]/256),X1=Math.floor(c[0]/256),Y1=Math.floor(c[1]/256);
+  const ox=Math.round(a[0]-X0*256),oy=Math.round(a[1]-Y0*256),W=Math.round(c[0]-a[0]),H=Math.round(c[1]-a[1]);
+  say('Bajando el relieve…');
+  const cv=document.createElement('canvas');cv.width=(X1-X0+1)*256;cv.height=(Y1-Y0+1)*256;const cx=cv.getContext('2d',{willReadFrequently:true});
+  const jobs=[];for(let x=X0;x<=X1;x++)for(let y=Y0;y<=Y1;y++)jobs.push(loadImg(`${TERR}${Z}/${x}/${y}.png`).then(im=>cx.drawImage(im,(x-X0)*256,(y-Y0)*256)));
+  await Promise.all(jobs);
+  const S=2,gw=Math.floor(W/S)+2,gh=Math.floor(H/S)+2,img=cx.getImageData(0,0,cv.width,cv.height).data,g=new Float32Array(gw*gh);
+  for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const px=Math.min(cv.width-1,ox+i*S),py=Math.min(cv.height-1,oy+j*S),k=4*(py*cv.width+px);g[j*gw+i]=img[k]*256+img[k+1]+img[k+2]/256-32768}
+  blur(g,gw,gh);
+  say('Dibujando las curvas de nivel…');await new Promise(r=>setTimeout(r,30));
+  const step=Z>=14?20:Z===13?50:100,thick=Z>=14?100:Z===13?250:500;
+  const A={Z,X0,Y0,ox,oy,w:W,h:H,cstep:step,dem:{g,gw,gh,S},contours:contourPaths(g,gw,gh,S,step,thick),osm:{city:[],water_area:[],river:[],stream:[],major:[],minor:[],path:[],labels:[]},n:[],e:[],osmOk:false};
+  say('Trayendo calles, senderos y quebradas…');
+  const B=`(${bb.s.toFixed(5)},${bb.w.toFixed(5)},${bb.n.toFixed(5)},${bb.e.toFixed(5)})`;
+  const hw=Z>=14?'way["highway"]'+B+';':'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|track|path|bridleway|footway|steps)$"]'+B+';';
+  try{const js=await overpass(`[out:json][timeout:50];(${hw}way["waterway"~"^(river|stream|canal)$"]${B};way["natural"="water"]${B};${Z>=14?'way["landuse"="residential"]'+B+';':''});out geom;`);
+    const P=(q)=>projA(A,q.lat,q.lon),dstr=(pts,close)=>'M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')+(close?'Z':'');
+    const idx=new Map(),names=new Map();
+    (js.elements||[]).forEach(el=>{if(el.type!=='way'||!el.geometry)return;const tg=el.tags||{},geo=el.geometry.filter(Boolean),pts=geo.map(P);if(pts.length<2)return;
+      const closed=geo.length>3&&geo[0].lat===geo[geo.length-1].lat&&geo[0].lon===geo[geo.length-1].lon;
+      if(tg.highway){(MAJOR.test(tg.highway)?A.osm.major:PATHS.test(tg.highway)?A.osm.path:A.osm.minor).push(dstr(pts));
+        let prev=-1;geo.forEach((q,k)=>{const key=q.lat.toFixed(7)+','+q.lon.toFixed(7);let id=idx.get(key);const [x,y]=pts[k];
+          if(id===undefined){if(x<-40||y<-40||x>W+40||y>H+40){prev=-1;return}id=A.n.length/2;A.n.push(+x.toFixed(1),+y.toFixed(1));idx.set(key,id)}
+          if(prev>=0&&prev!==id)A.e.push(prev,id);prev=id})}
+      else if(tg.waterway){(tg.waterway==='river'?A.osm.river:A.osm.stream).push(dstr(pts));
+        if(tg.name){const ins=pts.filter(q=>q[0]>20&&q[1]>20&&q[0]<W-20&&q[1]<H-20);const o=names.get(tg.name);if(ins.length&&(!o||ins.length>o.length))names.set(tg.name,ins)}}
+      else if(tg.natural==='water'&&closed)A.osm.water_area.push(dstr(pts,1));
+      else if(tg.landuse&&closed)A.osm.city.push(dstr(pts,1))});
+    A.osm.labels=[...names.entries()].sort((x,y)=>y[1].length-x[1].length).slice(0,8).map(([n,ins])=>{const q=ins[ins.length>>1];return{n,x:+q[0].toFixed(1),y:+q[1].toFixed(1)}});
+    A.osmOk=true}catch(err){A.osmErr=true}
+  return A}
+function demFromB64(d){const B=Uint8Array.from(atob(d.b),c=>c.charCodeAt(0)),V=new DataView(B.buffer),g=new Float32Array(d.w*d.h);for(let i=0;i<g.length;i++)g[i]=V.getUint16(2*i,true)+d.off;return{g,gw:d.w,gh:d.h,S:d.s}}
+function elevA(A,x,y){const{g,gw,gh,S}=A.dem;const fx=Math.min(gw-1.001,Math.max(0,x/S)),fy=Math.min(gh-1.001,Math.max(0,y/S)),x0=fx|0,y0=fy|0,dx=fx-x0,dy=fy-y0,G=(i,j)=>g[j*gw+i];
+  return G(x0,y0)*(1-dx)*(1-dy)+G(x0+1,y0)*dx*(1-dy)+G(x0,y0+1)*(1-dx)*dy+G(x0+1,y0+1)*dx*dy}
+async function attachArea(r){
+  const P=r.pts;let s=90,n=-90,w=180,e=-180;P.forEach(p=>{s=Math.min(s,p[4]);n=Math.max(n,p[4]);w=Math.min(w,p[5]);e=Math.max(e,p[5])});
+  const dl=(n-s)*0.12+0.003,dw=(e-w)*0.12+0.003;const say=m=>{if(R===r)$('ctxt').textContent=m};
+  try{const A2=await buildArea({s:s-dl,n:n+dl,w:w-dw,e:e+dw,maxPx:1000},say);
+    P.forEach(p=>{const q=projA(A2,p[4],p[5]);p[1]=+q[0].toFixed(1);p[2]=+q[1].toFixed(1)});
+    const noEle=P.every(p=>!p[3]);if(noEle)P.forEach(p=>{p[3]=elevA(A2,p[1],p[2])});
+    Object.assign(r,{contours:A2.contours,osm:A2.osm,w:A2.w,h:A2.h,cstep:A2.cstep,osmErr:A2.osmErr});
+    if(R===r){if(noEle)load(r);else drawMap()}}
+  catch(err){say('Sin señal: no pude armar el mapa. La ruta y el plan sí funcionan.')}}
+
+/* ---------- Crear ruta ---------- */
 const CR=DEMO.create;let cmapBuilt=false,snapOn=true,anchors=[],segs=[],cpts=[];
-const NX=CR.n.slice(),OSMN=CR.n.length/2,EDG=CR.e.slice();let NN=OSMN,adj=null;
-/* Caminos de la comunidad: recorridos GPX de corredores que no están en OpenStreetMap */
-const COM=[{name:DEMO.name,veces:1,pts:DEMO.pts.map(p=>[p[1],p[2]])}];
-function addCommunity(c){let last=null,prev=-1;c.nodes=[];
-  c.pts.forEach(([x,y],i)=>{if(last&&Math.hypot(x-last[0],y-last[1])<2.5&&i<c.pts.length-1)return;last=[x,y];
-    const id=NN++;NX.push(x,y);c.nodes.push(id);if(prev>=0)EDG.push(prev,id);prev=id;
+const A0={Z:CR.Z,X0:CR.X0,Y0:CR.Y0,ox:CR.ox,oy:CR.oy,w:DEMO.w,h:DEMO.h,contours:DEMO.contours,osm:DEMO.osm,n:CR.n,e:CR.e,dem:demFromB64(CR.dem),cstep:20,label:'Alborada (ruta de ejemplo)'};
+let A=A0,NX=[],OSMN=0,EDG=[],NN=0,adj=null;
+/* Caminos de la comunidad: recorridos GPX reales que no están en OpenStreetMap */
+const COM=[{name:DEMO.name,ll:DEMO.pts.map(p=>[p[4],p[5]])}];
+function addCommunity(c){let prev=-1,last=null;c.xy=[];
+  c.ll.forEach(([la,lo],i)=>{const [x,y]=projA(A,la,lo);if(x<-40||y<-40||x>A.w+40||y>A.h+40){prev=-1;last=null;return}
+    if(last&&Math.hypot(x-last[0],y-last[1])<2.5&&i<c.ll.length-1)return;last=[x,y];c.xy.push([x,y,prev<0]);
+    const id=NN++;NX.push(x,y);if(prev>=0)EDG.push(prev,id);prev=id;
     let best=-1,bd=5;for(let j=0;j<OSMN;j++){const d=Math.hypot(NX[2*j]-x,NX[2*j+1]-y);if(d<bd){bd=d;best=j}}if(best>=0)EDG.push(best,id)})}
-COM.forEach(addCommunity);
+function setArea(a){A=a;NX=a.n.slice();OSMN=NX.length/2;EDG=a.e.slice();NN=OSMN;adj=null;COM.forEach(addCommunity)}
 function buildAdj(){adj=Array.from({length:NN},()=>[]);for(let k=0;k<EDG.length;k+=2){const a=EDG[k],b=EDG[k+1],w=Math.hypot(NX[2*a]-NX[2*b],NX[2*a+1]-NX[2*b+1]);adj[a].push(b,w);adj[b].push(a,w)}}
-function comLayer(){return COM.map(c=>{const d=c.pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');return `<path d="${d}" fill="none" stroke="#F2B84B" stroke-width="7" opacity=".22" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#F2B84B" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>`}).join('')}
-const demB=Uint8Array.from(atob(CR.dem.b),c=>c.charCodeAt(0)),DV=new DataView(demB.buffer);
-function elev(x,y){const S=CR.dem.s,W=CR.dem.w,H=CR.dem.h;let fx=Math.min(W-1.001,Math.max(0,x/S)),fy=Math.min(H-1.001,Math.max(0,y/S));const x0=Math.floor(fx),y0=Math.floor(fy),dx=fx-x0,dy=fy-y0;
-  const g=(i,j)=>DV.getUint16(2*(j*W+i),true)+CR.dem.off;return g(x0,y0)*(1-dx)*(1-dy)+g(x0+1,y0)*dx*(1-dy)+g(x0,y0+1)*(1-dx)*dy+g(x0+1,y0+1)*dx*dy}
-function inv(x,y){const n=2**CR.Z*256,gx=x+CR.ox+CR.X0*256,gy=y+CR.oy+CR.Y0*256;return[Math.atan(Math.sinh(Math.PI*(1-2*gy/n)))*180/Math.PI,gx/n*360-180]}
+function comLayer(){return COM.map(c=>{if(!c.xy||c.xy.length<2)return'';const d=c.xy.map(p=>(p[2]?'M':'L')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');return `<path d="${d}" fill="none" stroke="#F2B84B" stroke-width="7" opacity=".22" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#F2B84B" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>`}).join('')}
+function elev(x,y){return elevA(A,x,y)}
+function inv(x,y){const n=2**A.Z*256,gx=x+A.ox+A.X0*256,gy=y+A.oy+A.Y0*256;return[Math.atan(Math.sinh(Math.PI*(1-2*gy/n)))*180/Math.PI,gx/n*360-180]}
 function hvm(a,b){const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742000*Math.asin(Math.sqrt(x))}
 function nearest(x,y,max){let best=-1,bd=max;for(let i=0;i<NN;i++){const d=Math.hypot(NX[2*i]-x,NX[2*i+1]-y);if(d<bd){bd=d;best=i}}return best}
 function route(a,b){if(!adj)buildAdj();const dist=new Float64Array(NN).fill(Infinity),prev=new Int32Array(NN).fill(-1);dist[a]=0;const hp=[[0,a]];
@@ -523,26 +600,42 @@ function drawCProf(){const W=cprof.clientWidth,H=cprof.clientHeight;if(!W)return
   const x=d=>4+d/L*(W-8),y=e=>8+(1-(e-lo)/(hi-lo))*(H-26);const l=cpts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[3]).toFixed(1)).join('');
   cprof.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Altimetría de la ruta que estás dibujando"><path d="${l} L${x(L)} ${H-18} L${x(0)} ${H-18}Z" fill="#1E2B25"/><path d="${l}" fill="none" stroke="#D8F36A" stroke-width="2"/><text x="4" y="${H-4}" fill="#6E7F78" font-size="11">${fmtInt(lo+15)} m</text><text x="${W-4}" y="${H-4}" text-anchor="end" fill="#6E7F78" font-size="11">${fmtKm(L)} km</text></svg>`}
 new ResizeObserver(drawCProf).observe(cprof);
-function buildCmap(){const w=DEMO.w,h=DEMO.h;
-  $('cmap').innerHTML=`<svg id="csvg" viewBox="0 0 ${w} ${h}" width="${Math.round(w*1.35)}" height="${Math.round(h*1.35)}" role="img" aria-label="Mapa para dibujar la ruta: toca para poner puntos">${baseLayers(DEMO.contours,DEMO.osm)}${waterLabels(DEMO.osm,w,h)}<g>${comLayer()}</g><g id="cdraw"></g></svg>`;
+function buildCmap(){const w=A.w,h=A.h;$('zname').textContent='Zona: '+(A.label||'')+(A.osmErr?' · no cargaron calles ni senderos (revisa la señal)':'');
+  $('cmap').innerHTML=`<svg id="csvg" viewBox="0 0 ${w} ${h}" width="${Math.round(w*1.35)}" height="${Math.round(h*1.35)}" role="img" aria-label="Mapa para dibujar la ruta: toca para poner puntos">${baseLayers(A.contours,A.osm)}${waterLabels(A.osm,w,h)}<g>${comLayer()}</g><g id="cdraw"></g></svg>`;
   const svg=$('csvg');svg.addEventListener('click',e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());addPoint(q.x,q.y)});
   const sc=$('cmap');sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2;sc.scrollTop=(sc.scrollHeight-sc.clientHeight)/2;cmapBuilt=true;updCreate()}
 function setMode(m){$('homeMode').hidden=m!=='H';$('viewMode').hidden=m!=='V';$('createMode').hidden=m!=='N';$('home').hidden=m==='H';$('upTop').hidden=m!=='V';
-  if(m==='N'&&!cmapBuilt)buildCmap();if(m==='V')drawProf();if(m==='N')drawCProf();if(m==='H')renderList();window.scrollTo({top:0})}
+  if(m==='N'&&!cmapBuilt){if(!NX.length)setArea(A);buildCmap()}if(m==='V')drawProf();if(m==='N')drawCProf();if(m==='H')renderList();window.scrollTo({top:0})}
 $('home').onclick=()=>setMode('H');$('goNew').onclick=()=>setMode('N');
-const MY=[{name:DEMO.name,tag:'Ejemplo · tu GPX de la Alborada',r:()=>({name:DEMO.name,pts:DEMO.pts,contours:DEMO.contours,w:DEMO.w,h:DEMO.h,realTime:DEMO.realTime,moving:DEMO.moving,stops:DEMO.stops,osm:DEMO.osm})}];
+const MY=[{name:DEMO.name,tag:'Ejemplo · tu GPX de la Alborada',r:()=>({example:true,name:DEMO.name,pts:DEMO.pts,contours:DEMO.contours,w:DEMO.w,h:DEMO.h,realTime:DEMO.realTime,moving:DEMO.moving,stops:DEMO.stops,osm:DEMO.osm})}];
 function renderList(){$('rlist').innerHTML=MY.map((m,i)=>`<button class="ritem" data-i="${i}"><span><b>${esc(m.name)}</b><br><span class="mute small">${esc(m.tag)}</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('');
   $('rlist').querySelectorAll('button').forEach(b=>b.onclick=()=>{load(MY[+b.dataset.i].r());setMode('V')})}
 function heroMap(){const w=DEMO.w,h=DEMO.h,P=DEMO.pts;const line=P.map((p,i)=>(i?'L':'M')+p[1]+' '+p[2]).join('');
   $('heroMap').innerHTML=`<svg viewBox="0 40 ${w} ${h-40}" role="img" aria-label="Mapa de montaña con una ruta iluminada">${baseLayers(DEMO.contours,DEMO.osm)}<path d="${line}" fill="none" stroke="#D8F36A" stroke-width="10" opacity=".18" stroke-linejoin="round"/><path d="${line}" fill="none" stroke="#D8F36A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
-$('file2').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=parseGPX(await f.text());MY.push({name:r.name,tag:'Subida desde tu teléfono',r:()=>r});load(r);setMode('V')}catch(err){alertMsg('No pude leer ese archivo. Revisa que sea un GPX con recorrido.')}};
+$('file2').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=parseGPX(await f.text());MY.push({name:r.name,tag:'Subida desde tu teléfono',r:()=>r});addTrack(r);load(r);setMode('V');attachArea(r)}catch(err){alertMsg('No pude leer ese archivo. Revisa que sea un GPX con recorrido.')}};
 function alertMsg(s){const d=document.createElement('div');d.className='warnbox';d.textContent=s;$('homeMode').prepend(d);setTimeout(()=>d.remove(),5000)}
+function addTrack(r){if(!r.pts||r.pts.length<2||r.created)return;COM.push({name:r.name,ll:r.pts.map(p=>[p[4],p[5]])});cmapBuilt=false;NX=[]}
+let zBusy=false;
+async function loadZone(la,lo,label){if(zBusy)return;zBusy=true;const msg=$('zmsg');msg.hidden=false;$('zres').innerHTML='';
+  const dl=2/111,dw=2/(111*Math.cos(la*Math.PI/180));
+  try{const a=await buildArea({s:la-dl,n:la+dl,w:lo-dw,e:lo+dw,maxPx:1000},m=>{msg.textContent=m});a.label=label;
+    setArea(a);anchors=[];segs=[];buildCmap();msg.hidden=true;$('cmap').scrollIntoView({behavior:'smooth',block:'center'})}
+  catch(err){msg.textContent='No pude armar el mapa de esa zona. Revisa que tengas señal e inténtalo otra vez.'}
+  zBusy=false}
+$('zform').onsubmit=async e=>{e.preventDefault();const q=$('zq').value.trim();if(!q)return;const msg=$('zmsg');msg.hidden=false;msg.textContent='Buscando…';$('zres').innerHTML='';
+  try{const c=inv(A.w/2,A.h/2);const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lang=default&lat=${c[0].toFixed(3)}&lon=${c[1].toFixed(3)}`);const js=await r.json();const fs=(js.features||[]).slice(0,5);
+    if(!fs.length){msg.textContent='No encontré ese lugar. Prueba con otro nombre o agrega el municipio.';return}msg.hidden=true;
+    $('zres').innerHTML=fs.map((f,i)=>{const p=f.properties||{};const sub=[p.city||p.county,p.state,p.country].filter(Boolean).join(', ');return `<button class="ritem" data-i="${i}" type="button"><span><b>${esc(p.name||q)}</b><br><span class="mute small">${esc(sub)}</span></span></button>`}).join('');
+    $('zres').querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=fs[+b.dataset.i],[lo,la]=f.geometry.coordinates;loadZone(la,lo,(f.properties&&f.properties.name)||q)})}
+  catch(err){msg.textContent='No pude buscar. Revisa que tengas señal.'}};
+$('zme').onclick=()=>{const msg=$('zmsg');msg.hidden=false;if(!navigator.geolocation){msg.textContent='Este teléfono no deja usar la ubicación aquí.';return}msg.textContent='Buscando dónde estás…';
+  navigator.geolocation.getCurrentPosition(p=>loadZone(p.coords.latitude,p.coords.longitude,'Tu ubicación'),()=>{msg.textContent='No pude saber dónde estás. Revisa que Safari tenga permiso de ubicación, o busca el lugar por nombre.'},{enableHighAccuracy:true,timeout:15000})};
 $('snap').onclick=()=>{snapOn=!snapOn;$('snap').setAttribute('aria-pressed',snapOn);$('snapv').textContent=snapOn?'Sí':'No'};
 $('undo').onclick=()=>{if(!anchors.length)return;anchors.pop();if(segs.length>=anchors.length&&segs.length)segs.pop();updCreate()};
 $('clr').onclick=()=>{anchors=[];segs=[];updCreate()};
 $('csave').onclick=()=>{if(cpts.length<3||cpts[cpts.length-1][0]<200){$('chint').textContent='Dibuja al menos unos 200 m de ruta antes de guardar.';$('cmap').scrollIntoView({behavior:'smooth',block:'center'});return}
   const nm=$('cname').value.trim()||'Mi ruta nueva';
-  const r={name:nm,pts:cpts.map(p=>p.slice()),contours:DEMO.contours,w:DEMO.w,h:DEMO.h,osm:DEMO.osm,created:true,realTime:0};MY.push({name:nm,tag:'Creada por ti · ⚪ sin verificar',r:()=>r});
+  const r={name:nm,pts:cpts.map(p=>p.slice()),contours:A.contours,w:A.w,h:A.h,osm:A.osm,cstep:A.cstep,created:true,realTime:0};MY.push({name:nm,tag:'Creada por ti · ⚪ sin verificar',r:()=>r});
   load(r);anchors=[];segs=[];$('cname').value='';updCreate();setMode('V')};
 
 load(MY[0].r());heroMap();setMode('H');
