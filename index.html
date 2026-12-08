@@ -21,8 +21,9 @@
    TYPE: Space Grotesk para cifras, Inter para texto · LAYOUT: una columna de celular, máx. 520px */
 :root{color-scheme:dark;--bg:#0E1412;--card:#151D1A;--line:#2A3531;--ink:#E8EDE9;--mute:#9AA8A2;--acc:#D8F36A;--acc2:#1B2A1E;--warn:#E0A55E;--bad:#F2B3A8}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:50;pointer-events:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:520px;margin:0 auto;padding:14px 16px 40px;display:flex;flex-direction:column;gap:18px}
+.wrap{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
 h1,h2{font-family:'Space Grotesk',sans-serif;margin:0;line-height:1.1}
 h1{font-size:28px;text-wrap:balance}h2{font-size:19px}
 .mute{color:var(--mute)}.small{font-size:13px}
