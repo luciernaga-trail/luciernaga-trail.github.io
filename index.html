@@ -39,7 +39,7 @@ button{cursor:pointer}
 <div class="wrap">
 
 <style>
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:40;background:var(--bg);margin:calc(-14px - env(safe-area-inset-top)) -16px 0;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid rgba(255,255,255,.04)}
 .brand{display:flex;align-items:center;gap:8px;font-family:'Space Grotesk';font-weight:700}
 .dot{width:10px;height:10px;border-radius:5px;background:var(--acc);box-shadow:0 0 12px var(--acc)}
 .up{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:12px;border:1px solid #3A4742;background:var(--card);font-weight:600;font-size:14px}
@@ -96,7 +96,7 @@ button{cursor:pointer}
     <h2>Mis rutas</h2>
     <div class="rlist" id="rlist"></div>
   </div>
-  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1</span>
+  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v12</span>
 </section>
 
 <style>
