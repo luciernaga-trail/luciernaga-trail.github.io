@@ -62,6 +62,10 @@ button{cursor:pointer}
 
 <style>
 .back{display:inline-flex;align-items:center;gap:4px;height:44px;padding:0 12px 0 8px;border-radius:12px;border:1px solid #3A4742;background:var(--card);font-weight:600;font-size:14px}
+.topo{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:1;transition:opacity .3s}
+.topo[hidden]{display:block!important;opacity:0}
+.topo svg{width:100%;height:100%;display:block}
+.wrap{position:relative;z-index:1}
 .hero{position:relative;border-radius:20px;overflow:hidden;background:#111917}
 .hero svg{display:block;width:100%;height:auto;opacity:.95}
 .hero .cap{padding:14px 16px 16px;background:var(--card)}
@@ -75,6 +79,7 @@ button{cursor:pointer}
 .ritem{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;border:0;border-top:1px solid var(--line);background:transparent;min-height:56px}
 .ritem:first-child{border-top:0}
 </style>
+<div class="topo" id="topoBg" aria-hidden="true"></div>
 <section id="homeMode" class="vstack">
   <div style="display:flex;justify-content:center;padding-top:4px"><svg width="190" height="190" viewBox="0 0 400 400" role="img" aria-label="Insignia Luciérnaga: escudo redondo con montaña, sendero y una luz en la cumbre"><defs><path id="arcahome" d="M53 200 A147 147 0 0 1 347 200"/><path id="arcbahome" d="M34 200 A166 166 0 0 0 366 200"/><radialGradient id="gahome" cx="236" cy="146" r="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#D8F36A" stop-opacity=".55"/><stop offset="1" stop-color="#D8F36A" stop-opacity="0"/></radialGradient><clipPath id="kahome"><circle cx="200" cy="200" r="137"/></clipPath></defs><circle cx="200" cy="200" r="178" fill="#0E1412" stroke="#E8EDE9" stroke-width="8"/><circle cx="200" cy="200" r="140" fill="none" stroke="#E8EDE9" stroke-width="2" opacity=".5"/>
 <g clip-path="url(#kahome)"><path d="M30 262 L112 190 L150 226 L236 144 L370 262 L370 345 L30 345 Z" fill="#0E1412"/><path d="M30 262 L112 190 L150 226 L236 144 L370 262 L370 345 L30 345 Z" fill="#E8EDE9" opacity=".16"/><path d="M150 226 L176 262" stroke="#E8EDE9" stroke-width="3" opacity=".4"/><path d="M30 262 L112 190 L150 226 L236 144 L370 262" fill="none" stroke="#E8EDE9" stroke-width="7" stroke-linejoin="round"/></g>
@@ -603,7 +608,9 @@ function buildCmap(){const w=A.w,h=A.h;$('zname').textContent='Zona: '+(A.label|
   $('cmap').innerHTML=`<svg id="csvg" viewBox="0 0 ${w} ${h}" width="${Math.round(w*1.35)}" height="${Math.round(h*1.35)}" role="img" aria-label="Mapa para dibujar la ruta: toca para poner puntos">${baseLayers(A.contours,A.osm)}${waterLabels(A.osm,w,h)}<g>${comLayer()}</g><g id="cdraw"></g></svg>`;
   const svg=$('csvg');svg.addEventListener('click',e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());addPoint(q.x,q.y)});
   const sc=$('cmap');sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2;sc.scrollTop=(sc.scrollHeight-sc.clientHeight)/2;cmapBuilt=true;updCreate()}
-function setMode(m){$('homeMode').hidden=m!=='H';$('viewMode').hidden=m!=='V';$('createMode').hidden=m!=='N';$('home').hidden=m==='H';$('upTop').hidden=m!=='V';
+function topoBg(){const w=DEMO.w,h=DEMO.h;
+  $('topoBg').innerHTML=`<svg viewBox="0 0 ${h} ${w}" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="tfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1412" stop-opacity=".1"/><stop offset=".55" stop-color="#0E1412" stop-opacity=".55"/><stop offset="1" stop-color="#0E1412" stop-opacity=".2"/></linearGradient></defs><g transform="translate(${h} 0) rotate(90)" fill="none" stroke-linejoin="round">${DEMO.contours.map(c=>{const k=c.e%100===0;return `<path d="${c.d}" stroke="${k?'#4C6556':'#2F3F38'}" stroke-width="${k?1.2:.8}" opacity="${k?.7:.55}"/>`}).join('')}</g><rect width="${h}" height="${w}" fill="url(#tfade)"/></svg>`}
+function setMode(m){$('topoBg').hidden=m!=='H';$('homeMode').hidden=m!=='H';$('viewMode').hidden=m!=='V';$('createMode').hidden=m!=='N';$('home').hidden=m==='H';$('upTop').hidden=m!=='V';
   if(m==='N'&&!cmapBuilt){if(!NX.length)setArea(A);buildCmap()}if(m==='V')drawProf();if(m==='N')drawCProf();if(m==='H')renderList();window.scrollTo({top:0})}
 $('home').onclick=()=>setMode('H');$('goNew').onclick=()=>setMode('N');
 const MY=[{name:DEMO.name,tag:'Ejemplo · tu GPX de la Alborada',r:()=>({example:true,name:DEMO.name,pts:DEMO.pts,contours:DEMO.contours,w:DEMO.w,h:DEMO.h,realTime:DEMO.realTime,moving:DEMO.moving,stops:DEMO.stops,osm:DEMO.osm})}];
@@ -637,7 +644,7 @@ $('csave').onclick=()=>{if(cpts.length<3||cpts[cpts.length-1][0]<200){$('chint')
   const r={name:nm,pts:cpts.map(p=>p.slice()),contours:A.contours,w:A.w,h:A.h,osm:A.osm,cstep:A.cstep,created:true,realTime:0};MY.push({name:nm,tag:'Creada por ti · ⚪ sin verificar',r:()=>r});
   load(r);anchors=[];segs=[];$('cname').value='';updCreate();setMode('V')};
 
-load(MY[0].r());setMode('H');
+load(MY[0].r());topoBg();setMode('H');
 if('serviceWorker' in navigator&&/github\.io$|^localhost$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
