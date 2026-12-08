@@ -156,6 +156,7 @@ button{cursor:pointer}
   <div class="legend"><span><b style="color:var(--acc)">━</b> Ruta</span><span><b style="color:#4E9CC9">━</b> Ríos y quebradas</span><span><b style="color:#9AA8A2">━</b> Vías</span><span><b style="color:#8A7A5C">┅</b> Senderos y caminos</span><span><b style="color:#3A4D44">━</b> Curva cada 100 m</span><span>● Puntos automáticos</span></div>
   <div class="small mute" style="font-size:11px;margin-top:6px">Mapa: © colaboradores de OpenStreetMap · Relieve: Terrain Tiles</div>
 </section>
+<section class="card" id="osmBox" hidden style="display:flex;flex-direction:column;gap:10px"></section>
 
 <style>
 .fig{position:relative;height:170px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -282,7 +283,7 @@ function load(route){
   $('sub').textContent=R.created?'Ruta creada por ti · ⚪ sin verificar (nadie la ha corrido todavía)':R.example?'Ruta de ejemplo: tu GPX de la Alborada':'Ruta subida desde tu teléfono';
   $('stats').innerHTML=[['Distancia',fmtKm(R.dist)+' km'],['Desnivel +',fmtInt(up)+' m'],['Desnivel −',fmtInt(dn)+' m'],['Alt. máx',fmtInt(mx)+' m']].map(s=>`<div class="stat"><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
   $('alts').textContent=fmtInt(mn)+' – '+fmtInt(mx)+' m';
-  drawMap();drawProf();plan();
+  drawMap();drawProf();plan();osmBoxRender();osmScan(R);
 }
 
 function autoPoints(P){
@@ -418,6 +419,8 @@ function drawMap(){
   const s0=P[0];svg+=`<circle cx="${X(s0)}" cy="${Y(s0)}" r="10" fill="#D8F36A" stroke="#0E1412" stroke-width="3"/>`;
   const grp=[];R.points.forEach(p=>{const q=P[p.i],x=X(q),y=Y(q);const g=grp.find(g=>Math.hypot(g.x-x,g.y-y)<26);if(g)g.n.push(p.n);else grp.push({x,y,n:[p.n]})});
   grp.forEach(g=>{const tx=g.n.join(' · '),bw=Math.max(26,tx.length*9+12);svg+=`<rect x="${g.x-bw/2}" y="${g.y-13}" width="${bw}" height="26" rx="13" fill="#0E1412" stroke="#D8F36A" stroke-width="3"/><text x="${g.x}" y="${g.y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#E8EDE9" font-family="Inter">${tx}</text>`});
+  if(Array.isArray(R.newTr)&&R.prj&&R.contours)R.newTr.forEach((t,i)=>{const pp=(t.aLL?[t.aLL]:[]).concat(t.pts,t.bLL?[t.bLL]:[]).map(q=>projA(R.prj,q[0],q[1]));const d=pp.map((q,k)=>(k?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('');const c=pp[pp.length>>1];
+    svg+=`<path d="${d}" fill="none" stroke="#F2B84B" stroke-width="9" opacity=".35" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#F2B84B" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round"/><circle cx="${c[0]}" cy="${c[1]}" r="11" fill="#F2B84B"/><text x="${c[0]}" y="${c[1]+5}" text-anchor="middle" font-size="14" font-weight="800" fill="#0E1412" font-family="Inter">${i+1}</text>`});
   svg+=waterLabels(O,w,h);
   svg+=`<g transform="translate(${w-34} 40)"><path d="M0 -16 L8 6 L0 1 L-8 6 Z" fill="#E8EDE9"/><text x="0" y="26" text-anchor="middle" fill="#9AA8A2" font-size="16">N</text></g></svg>`;
   $('map').innerHTML=svg;
@@ -453,7 +456,8 @@ function parseGPX(txt){
     if(d>=nx||i===raw.length-1){pts.push([Math.round(d),0,0,E[i],p.la,p.lo,Math.round(mt)]);nx+=25}});
   if(cur&&(cur.b-cur.a)/1000>=120)stops.push({d:cur.d,dur:(cur.b-cur.a)/1000});
   const nm=doc.getElementsByTagName('name')[0];const t0=raw[0].t,t1=raw[raw.length-1].t;
-  return{name:nm?nm.textContent.trim():'Mi ruta',pts,realTime:hasT&&t1>t0?(t1-t0)/1000:0,moving:hasT?mt:0,stops};
+  const rawT=[];raw.forEach(p=>{const l=rawT[rawT.length-1];if(!l||hv({la:l[0],lo:l[1]},p)>=5)rawT.push([p.la,p.lo])});
+  return{raw:rawT,src:txt,name:nm?nm.textContent.trim():'Mi ruta',pts,realTime:hasT&&t1>t0?(t1-t0)/1000:0,moving:hasT?mt:0,stops};
 }
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=parseGPX(await f.text());MY.push({name:r.name,tag:'Subida desde tu teléfono',r:()=>r});addTrack(r);load(r);setMode('V');window.scrollTo({top:0,behavior:'smooth'});attachArea(r)}catch(err){$('sub').textContent='No pude leer ese archivo. Revisa que sea un GPX con recorrido.'}};
 
@@ -551,7 +555,7 @@ async function attachArea(r){
   try{const A2=await buildArea({s:s-dl,n:n+dl,w:w-dw,e:e+dw,maxPx:1000},say);
     P.forEach(p=>{const q=projA(A2,p[4],p[5]);p[1]=+q[0].toFixed(1);p[2]=+q[1].toFixed(1)});
     const noEle=P.every(p=>!p[3]);if(noEle)P.forEach(p=>{p[3]=elevA(A2,p[1],p[2])});
-    Object.assign(r,{contours:A2.contours,osm:A2.osm,w:A2.w,h:A2.h,cstep:A2.cstep,osmErr:A2.osmErr});
+    Object.assign(r,{contours:A2.contours,osm:A2.osm,w:A2.w,h:A2.h,cstep:A2.cstep,osmErr:A2.osmErr,prj:{Z:A2.Z,X0:A2.X0,Y0:A2.Y0,ox:A2.ox,oy:A2.oy}});
     if(R===r){if(noEle)load(r);else drawMap()}}
   catch(err){say('Sin señal: no pude armar el mapa. La ruta y el plan sí funcionan.')}}
 
@@ -573,6 +577,113 @@ function elev(x,y){return elevA(A,x,y)}
 function inv(x,y){const n=2**A.Z*256,gx=x+A.ox+A.X0*256,gy=y+A.oy+A.Y0*256;return[Math.atan(Math.sinh(Math.PI*(1-2*gy/n)))*180/Math.PI,gx/n*360-180]}
 function hvm(a,b){const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742000*Math.asin(Math.sqrt(x))}
 function nearest(x,y,max){let best=-1,bd=max;for(let i=0;i<NN;i++){const d=Math.hypot(NX[2*i]-x,NX[2*i+1]-y);if(d<bd){bd=d;best=i}}return best}
+/* ---------- Caminos nuevos → OpenStreetMap (revisados por una persona) ---------- */
+const OSM_ID='HjURECRqNamUpv2tFIETzMzynnEVflOQSWxrCx6pUb8',OSM_WWW='https://www.openstreetmap.org',OSM_API='https://api.openstreetmap.org/api/0.6',REDIR='https://luciernaga-trail.github.io/';
+const xesc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+function dpSimplify(pts,tol){if(pts.length<3)return pts.slice();const la0=pts[0][0],k=Math.cos(la0*Math.PI/180)*111320,XY=pts.map(p=>[(p[1]-pts[0][1])*k,(p[0]-la0)*110540]);
+  const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;const st=[[0,pts.length-1]];
+  while(st.length){const[a,b]=st.pop();let mx=0,mi=-1;const[ax,ay]=XY[a],[bx,by]=XY[b],dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy)||1e-9;
+    for(let i=a+1;i<b;i++){const d=Math.abs(dy*XY[i][0]-dx*XY[i][1]+bx*ay-by*ax)/L;if(d>mx){mx=d;mi=i}}if(mx>tol){keep[mi]=1;st.push([a,mi],[mi,b])}}
+  return pts.filter((_,i)=>keep[i])}
+async function detectNew(r){
+  const src=(r.raw&&r.raw.length>1)?r.raw.map(p=>[p[0],p[1]]):r.pts.map(p=>[p[4],p[5]]);
+  let s=90,n=-90,w=180,e=-180;src.forEach(([la,lo])=>{s=Math.min(s,la);n=Math.max(n,la);w=Math.min(w,lo);e=Math.max(e,lo)});const m=0.002;
+  const js=await overpass(`[out:json][timeout:60];way["highway"](${(s-m).toFixed(5)},${(w-m).toFixed(5)},${(n+m).toFixed(5)},${(e+m).toFixed(5)});(._;>;);out body;`);
+  const lat0=(s+n)/2,k=Math.cos(lat0*Math.PI/180)*111320,X=lo=>(lo-w)*k,Y=la=>(la-s)*110540;
+  const N=new Map();(js.elements||[]).forEach(el=>{if(el.type==='node')N.set(el.id,[el.lat,el.lon])});
+  const G=new Map(),C=40,cell=(x,y)=>Math.floor(x/C)+','+Math.floor(y/C),segs=[],wnodes=new Set();
+  (js.elements||[]).forEach(el=>{if(el.type!=='way'||!el.nodes)return;for(let i=0;i<el.nodes.length;i++){wnodes.add(el.nodes[i]);if(!i)continue;const a=N.get(el.nodes[i-1]),b=N.get(el.nodes[i]);if(!a||!b)continue;
+    const sg=[X(a[1]),Y(a[0]),X(b[1]),Y(b[0])];const id=segs.length;segs.push(sg);
+    const x0=Math.floor(Math.min(sg[0],sg[2])/C),x1=Math.floor(Math.max(sg[0],sg[2])/C),y0=Math.floor(Math.min(sg[1],sg[3])/C),y1=Math.floor(Math.max(sg[1],sg[3])/C);
+    for(let gx=x0;gx<=x1;gx++)for(let gy=y0;gy<=y1;gy++){const kk=gx+','+gy;let l=G.get(kk);if(!l)G.set(kk,l=[]);l.push(id)}}});
+  const dseg=(px,py,q)=>{const[ax,ay,bx,by]=q,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?((px-ax)*dx+(py-ay)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-t*dx,py-ay-t*dy)};
+  const near=(la,lo)=>{const px=X(lo),py=Y(la),gx=Math.floor(px/C),gy=Math.floor(py/C);let d=1e9;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=G.get((gx+a)+','+(gy+b));if(l)for(const id of l)d=Math.min(d,dseg(px,py,segs[id]))}return d};
+  const off=src.map(([la,lo])=>near(la,lo)>15);
+  const nearNode=(la,lo,max)=>{let best=null,bd=max;wnodes.forEach(id=>{const q=N.get(id);if(!q)return;const d=LLD([la,lo],q);if(d<bd){bd=d;best=id}});return best};
+  const items=[];let i=0;
+  while(i<src.length){if(!off[i]){i++;continue}let j=i;while(j+1<src.length&&off[j+1])j++;
+    const a=Math.max(0,i-1),b=Math.min(src.length-1,j+1);let len=0;for(let q=a+1;q<=b;q++)len+=LLD(src[q-1],src[q]);
+    if(len>=80){let pts=dpSimplify(src.slice(a,b+1),3);const na=nearNode(pts[0][0],pts[0][1],15),nb=nearNode(pts[pts.length-1][0],pts[pts.length-1][1],15);
+      if(na)pts=pts.slice(1);if(nb)pts=pts.slice(0,-1);
+      if(pts.length>=2)items.push({pts,a:na,b:nb,aLL:na?N.get(na):null,bLL:nb?N.get(nb):null,len:Math.round(len),kind:'path',ok:false,sent:null})}
+    i=j+1}
+  /* ida y vuelta por el mismo tramo: quedarse con uno solo */
+  const out=[];items.forEach(it=>{const dup=out.some(o=>{const L=[o.aLL,...o.pts,o.bLL].filter(Boolean);let c=0;it.pts.forEach(p=>{let d=1e9;for(let q=1;q<L.length;q++){const A=L[q-1],B=L[q];const kx=Math.cos(p[0]*Math.PI/180)*111320,ky=110540;const ax=(A[1]-p[1])*kx,ay=(A[0]-p[0])*ky,bx=(B[1]-p[1])*kx,by=(B[0]-p[0])*ky,dx=bx-ax,dy=by-ay,LL=dx*dx+dy*dy;let tt=LL?-(ax*dx+ay*dy)/LL:0;tt=Math.max(0,Math.min(1,tt));d=Math.min(d,Math.hypot(ax+tt*dx,ay+tt*dy))}if(d<15)c++});return c>=it.pts.length*0.7});if(!dup)out.push(it)});
+  return out}
+function osmBoxRender(){const box=$('osmBox');if(!R||R.created){box.hidden=true;return}box.hidden=false;const st=R.newTr;
+  const logged=!!localStorage.getItem('luc_osm_token');let h=`<div style="font-weight:600">Caminos nuevos para OpenStreetMap</div>`;
+  if(st===undefined||st==='busy')h+=`<div class="small mute">Buscando tramos de tu recorrido que no estén en el mapa…</div>`;
+  else if(st==='err')h+=`<div class="small mute">No pude revisar el mapa ahora (¿sin señal?).</div><button class="ghost" id="osmRetry" type="button">Intentar otra vez</button>`;
+  else if(!st.length)h+=`<div class="small mute">No encontré tramos nuevos: todo tu recorrido va por caminos que ya están en el mapa.</div>`;
+  else{h+=`<div class="small mute">Estos tramos de tu recorrido no están en el mapa (salen en naranja en el mapa de arriba). Revisa cada uno: solo se envían los que marques.</div>`;
+    h+=st.map((t,i)=>`<div class="card" style="background:#0E1412;display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>Tramo ${i+1} · ${fmtInt(t.len)} m</b>${t.sent?`<a class="small" href="${OSM_WWW}/changeset/${t.sent}" target="_blank" rel="noopener" style="color:var(--acc)">Enviado ✓ ver</a>`:''}</div>
+      <div class="small mute">Se une al mapa: inicio ${t.a?'✓':'✗ (queda suelto)'} · final ${t.b?'✓':'✗ (queda suelto)'}</div>
+      ${t.sent?'':`<label class="f">Tipo<select data-k="${i}"><option value="path"${t.kind==='path'?' selected':''}>Sendero (solo a pie)</option><option value="track"${t.kind==='track'?' selected':''}>Camino destapado (pasa un carro o moto)</option></select></label>
+      <label class="small" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-ok="${i}"${t.ok?' checked':''} style="width:22px;height:22px;flex:none;margin-top:1px"><span>Lo revisé: este camino existe, se puede pasar y no cruza una finca privada sin permiso.</span></label>`}
+    </div>`).join('');
+    const pend=st.filter(t=>t.ok&&!t.sent).length;
+    h+=`<label class="small" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="osmTrace"${R.traceOk?' checked':''} style="width:22px;height:22px;flex:none;margin-top:1px"><span>Subir también mi recorrido GPS como traza pública, para que los mapeadores de OpenStreetMap lo usen.</span></label>
+      <button class="ghost" id="osmPreview" type="button">Ver exactamente qué se va a enviar</button><pre id="osmPre" class="small" hidden style="white-space:pre-wrap;margin:0;padding:10px;border-radius:10px;background:#0E1412;border:1px solid var(--line);color:#C7D1CC"></pre>
+      <button class="cta" id="osmSend" type="button"${pend?'':' disabled style="opacity:.5"'}>${logged?(pend?`Enviar ${pend} tramo${pend>1?'s':''}`:'Enviar (marca al menos un tramo)'):'Entrar con OpenStreetMap y '+(pend?`enviar ${pend} tramo${pend>1?'s':''}`:'enviar (marca al menos un tramo)')}</button>
+      <div class="small mute">${logged?'Conectado a tu cuenta de OpenStreetMap. <button type="button" id="osmOut" style="background:none;border:0;color:var(--acc);padding:0;font:inherit;text-decoration:underline">Salir</button>':'La primera vez te pide entrar con tu cuenta de OpenStreetMap.'}</div>`}
+  h+=`<div class="small" id="osmMsg" hidden></div>`;
+  box.innerHTML=h;
+  box.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{st[+s.dataset.k].kind=s.value});
+  box.querySelectorAll('input[data-ok]').forEach(c=>c.onchange=()=>{st[+c.dataset.ok].ok=c.checked;osmBoxRender()});
+  const tr=$('osmTrace');if(tr)tr.onchange=()=>{R.traceOk=tr.checked};
+  const rt=$('osmRetry');if(rt)rt.onclick=()=>{R.newTr=undefined;osmScan(R)};
+  const pv=$('osmPreview');if(pv)pv.onclick=()=>{const p=$('osmPre');p.hidden=!p.hidden;p.textContent=osmPreviewText()};
+  const sd=$('osmSend');if(sd)sd.onclick=osmSend;
+  const out=$('osmOut');if(out)out.onclick=()=>{localStorage.removeItem('luc_osm_token');osmBoxRender()}}
+async function osmScan(r){if(!r||r.created||r.newTr!==undefined)return;r.newTr='busy';if(R===r)osmBoxRender();
+  try{r.newTr=await detectNew(r)}catch(e){r.newTr='err'}if(R===r){osmBoxRender();drawMap()}}
+function osmPreviewText(){const t=R.newTr.filter(t=>t.ok&&!t.sent);if(!t.length)return'Todavía no marcaste ningún tramo.';
+  return `Se crea un conjunto de cambios en OpenStreetMap con:
+· comentario: «${osmComment(t)}»
+· fuente: survey;GPS · creado con: Luciérnaga
+
+`+t.map(x=>`Tramo ${R.newTr.indexOf(x)+1}: una línea nueva de ${x.pts.length} puntos, ${fmtInt(x.len)} m
+  etiqueta: highway=${x.kind} (${x.kind==='path'?'sendero':'camino destapado'})
+  unida a caminos existentes: inicio ${x.a?'sí (nodo '+x.a+')':'no'} · final ${x.b?'sí (nodo '+x.b+')':'no'}`).join('\n')+
+  `\n\nNo se cambia ni se borra nada de lo que ya está en el mapa.${R.traceOk?'\nAdemás se sube tu recorrido GPS como traza pública.':''}`}
+const osmComment=t=>t.length===1?(t[0].kind==='path'?'Sendero nuevo':'Camino destapado nuevo')+' recorrido con GPS y revisado en Luciérnaga':`${t.length} senderos y caminos nuevos recorridos con GPS y revisados en Luciérnaga`;
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function osmLogin(){const v=b64u(crypto.getRandomValues(new Uint8Array(32))),st=b64u(crypto.getRandomValues(new Uint8Array(12)));
+  const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  localStorage.setItem('luc_pkce',JSON.stringify({v,st}));
+  try{localStorage.setItem('luc_pending',JSON.stringify({r:{name:R.name,pts:R.pts,raw:R.raw,src:R.src,realTime:R.realTime,moving:R.moving,stops:R.stops,example:R.example},items:R.newTr,traceOk:!!R.traceOk}))}catch(e){try{localStorage.setItem('luc_pending',JSON.stringify({r:{name:R.name,pts:R.pts,realTime:R.realTime,moving:R.moving,stops:R.stops,example:R.example},items:R.newTr,traceOk:false}))}catch(e2){}}
+  location.href=`${OSM_WWW}/oauth2/authorize?response_type=code&client_id=${OSM_ID}&redirect_uri=${encodeURIComponent(REDIR)}&scope=${encodeURIComponent('read_prefs write_api write_gpx')}&code_challenge=${ch}&code_challenge_method=S256&state=${st}`}
+async function osmReturn(){const u=new URL(location.href),code=u.searchParams.get('code');if(!code&&!u.searchParams.get('error'))return false;
+  history.replaceState({},'',location.pathname);let msg='';
+  try{const pk=JSON.parse(localStorage.getItem('luc_pkce')||'{}');localStorage.removeItem('luc_pkce');
+    if(!code||u.searchParams.get('state')!==pk.st)throw new Error('cancel');
+    const res=await fetch(`${OSM_WWW}/oauth2/token`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:REDIR,client_id:OSM_ID,code_verifier:pk.v})});
+    if(!res.ok)throw new Error('token');const tk=await res.json();localStorage.setItem('luc_osm_token',tk.access_token);msg='Listo, entraste con tu cuenta de OpenStreetMap. Revisa y toca enviar.'}
+  catch(e){msg='No se pudo entrar con OpenStreetMap. Inténtalo otra vez.'}
+  const pend=JSON.parse(localStorage.getItem('luc_pending')||'null');localStorage.removeItem('luc_pending');
+  if(pend&&pend.r){const r=pend.r;r.newTr=pend.items;r.traceOk=pend.traceOk;if(r.example)Object.assign(r,MY[0].r(),{newTr:pend.items,traceOk:pend.traceOk});else{MY.push({name:r.name,tag:'Subida desde tu teléfono',r:()=>r});addTrack(r)}
+    load(r);setMode('V');if(!r.example)attachArea(r);osmBoxRender();const m=$('osmMsg');if(m){m.hidden=false;m.textContent=msg}$('osmBox').scrollIntoView({block:'center'})}
+  return true}
+async function osmSend(){const items=R.newTr.filter(t=>t.ok&&!t.sent);if(!items.length)return;const tok=localStorage.getItem('luc_osm_token');if(!tok){osmLogin();return}
+  const say=s=>{const m=$('osmMsg');if(m){m.hidden=false;m.textContent=s}};const btn=$('osmSend');btn.disabled=true;
+  const H={Authorization:'Bearer '+tok,'Content-Type':'text/xml'};
+  try{say('Abriendo el conjunto de cambios…');
+    let res=await fetch(`${OSM_API}/changeset/create`,{method:'PUT',headers:H,body:`<osm><changeset><tag k="created_by" v="Luciérnaga 0.1"/><tag k="comment" v="${xesc(osmComment(items))}"/><tag k="source" v="survey;GPS"/><tag k="hashtags" v="#luciernaga"/></changeset></osm>`});
+    if(res.status===401){localStorage.removeItem('luc_osm_token');say('Tu sesión de OpenStreetMap venció. Toca enviar otra vez para entrar.');osmBoxRender();return}
+    if(!res.ok)throw new Error('create '+res.status+' '+await res.text());const cs=(await res.text()).trim();
+    say('Subiendo los tramos…');let nid=-1,body='';
+    items.forEach(t=>{const refs=[];if(t.a)refs.push(t.a);t.pts.forEach(p=>{body+=`<node id="${nid}" changeset="${cs}" lat="${p[0].toFixed(7)}" lon="${p[1].toFixed(7)}"/>`;refs.push(nid--)});if(t.b)refs.push(t.b);
+      t.wid=nid--;body+=`<way id="${t.wid}" changeset="${cs}">${refs.map(r=>`<nd ref="${r}"/>`).join('')}<tag k="highway" v="${t.kind}"/></way>`});
+    res=await fetch(`${OSM_API}/changeset/${cs}/upload`,{method:'POST',headers:H,body:`<osmChange version="0.6" generator="Luciérnaga"><create>${body}</create></osmChange>`});
+    if(!res.ok){const tx=await res.text();await fetch(`${OSM_API}/changeset/${cs}/close`,{method:'PUT',headers:H}).catch(()=>{});throw new Error('upload '+res.status+' '+tx)}
+    await fetch(`${OSM_API}/changeset/${cs}/close`,{method:'PUT',headers:H}).catch(()=>{});
+    items.forEach(t=>{t.sent=cs;t.ok=false});
+    if(R.traceOk&&R.src&&!R.traceSent){say('Subiendo tu recorrido GPS…');const fd=new FormData();fd.append('file',new Blob([R.src],{type:'application/gpx+xml'}),(R.name||'recorrido').replace(/[^\w-]+/g,'_')+'.gpx');fd.append('description',(R.name||'Recorrido')+' · Luciérnaga');fd.append('tags','luciernaga,trail');fd.append('visibility','identifiable');
+      const g=await fetch(`${OSM_API}/gpx`,{method:'POST',headers:{Authorization:'Bearer '+tok},body:fd});R.traceSent=g.ok}
+    osmBoxRender();say(`Enviado ✓ Quedó en OpenStreetMap (conjunto ${cs}). Puede tardar unos minutos en verse en los mapas.`)}
+  catch(e){osmBoxRender();say('No se pudo enviar: '+String(e.message||e).slice(0,160))}}
+
 /* ---------- Mapa libre para crear rutas (MapLibre + OpenFreeMap + curvas) ---------- */
 const ML='https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/',MC='https://cdn.jsdelivr.net/npm/maplibre-contour@0.2.0/dist/index.min.js';
 let gmap=null,gReady=null,graph=null;
@@ -684,7 +795,7 @@ function topoBg(){const w=DEMO.w,h=DEMO.h;
 function setMode(m){$('topoBg').hidden=m!=='H';$('homeMode').hidden=m!=='H';$('viewMode').hidden=m!=='V';$('createMode').hidden=m!=='N';$('home').hidden=m==='H';$('upTop').hidden=m!=='V';
   if(m==='N')openCreate();if(m==='V')drawProf();if(m==='N')drawCProf();if(m==='H')renderList();window.scrollTo({top:0})}
 $('home').onclick=()=>setMode('H');$('goNew').onclick=()=>setMode('N');
-const MY=[{name:DEMO.name,tag:'Ejemplo · tu GPX de la Alborada',r:()=>({example:true,name:DEMO.name,pts:DEMO.pts,contours:DEMO.contours,w:DEMO.w,h:DEMO.h,realTime:DEMO.realTime,moving:DEMO.moving,stops:DEMO.stops,osm:DEMO.osm})}];
+const MY=[{name:DEMO.name,tag:'Ejemplo · tu GPX de la Alborada',r:()=>({example:true,prj:{Z:CR.Z,X0:CR.X0,Y0:CR.Y0,ox:CR.ox,oy:CR.oy},name:DEMO.name,pts:DEMO.pts,contours:DEMO.contours,w:DEMO.w,h:DEMO.h,realTime:DEMO.realTime,moving:DEMO.moving,stops:DEMO.stops,osm:DEMO.osm})}];
 function renderList(){$('rlist').innerHTML=MY.map((m,i)=>`<button class="ritem" data-i="${i}"><span><b>${esc(m.name)}</b><br><span class="mute small">${esc(m.tag)}</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('');
   $('rlist').querySelectorAll('button').forEach(b=>b.onclick=()=>{load(MY[+b.dataset.i].r());setMode('V')})}
 function heroMap(){const w=DEMO.w,h=DEMO.h,P=DEMO.pts;const line=P.map((p,i)=>(i?'L':'M')+p[1]+' '+p[2]).join('');
@@ -707,7 +818,7 @@ $('csave').onclick=()=>{if(cpts.length<3||cpts[cpts.length-1][0]<200){$('chint')
   const r={name:nm,pts:cpts.map(p=>p.slice()),created:true,realTime:0};MY.push({name:nm,tag:'Creada por ti · ⚪ sin verificar',r:()=>r});
   load(r);anchors=[];segs=[];$('cname').value='';updCreate();setMode('V');attachArea(r)};
 
-load(MY[0].r());topoBg();setMode('H');
+load(MY[0].r());topoBg();setMode('H');osmReturn();
 if('serviceWorker' in navigator&&/github\.io$|^localhost$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
