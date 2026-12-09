@@ -92,7 +92,7 @@ button{cursor:pointer}
   </div>
   <button class="choice main" id="goNew2"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><path d="M17 3h4v4"/></svg></span><span><b>Crear trayecto</b><span style="color:#2E3A1A">Dibújalo en el mapa, punto por punto</span></span></button>
   <button class="choice" id="goTray"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span><b>Trayectos</b><span class="mute">Tus rutas guardadas y buscar las de otros</span></span></button>
-  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v15</span>
+  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v16</span>
 </section>
 
 <style>
@@ -880,8 +880,8 @@ async function initGL(){if(gReady)return gReady;gReady=(async()=>{
   await new Promise(r=>gmap.once('load',r));
   document.querySelectorAll('#cmapgl .maplibregl-compact-show').forEach(x=>x.classList.remove('maplibregl-compact-show'));
   gmap.addSource('com',{type:'geojson',data:comGeo()});
-  gmap.addLayer({id:'comglow',type:'line',source:'com',paint:{'line-color':'#F2B84B','line-width':7,'line-opacity':.22}});
-  gmap.addLayer({id:'comline',type:'line',source:'com',paint:{'line-color':'#F2B84B','line-width':2,'line-dasharray':[2.5,2]}});
+  gmap.addLayer({id:'comglow',type:'line',source:'com',layout:{visibility:'none'},paint:{'line-color':'#F2B84B','line-width':7,'line-opacity':.22}});
+  gmap.addLayer({id:'comline',type:'line',source:'com',layout:{visibility:'none'},paint:{'line-color':'#F2B84B','line-width':2,'line-dasharray':[2.5,2]}});
   gmap.addSource('rt',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   gmap.addLayer({id:'rtcase',type:'line',source:'rt',filter:['!=',['geometry-type'],'Point'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#0E1412','line-width':8,'line-opacity':.7}});
   gmap.addLayer({id:'rtline',type:'line',source:'rt',filter:['!=',['geometry-type'],'Point'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#D8F36A','line-width':4}});
@@ -925,10 +925,13 @@ function addPointLL(la,lo){const a=[la,lo];
   const pa=anchors[anchors.length-1],seg=[pa.slice(),a.slice()];segs.push(seg);anchors.push(a);
   if(!snapOn){updCreate();return}
   seg.pending=true;updCreate();$('chint').textContent='Buscando el camino por los senderos…';
-  brouter(pa,a).then(rt=>{seg.splice(0,seg.length,...rt);a[0]=rt[rt.length-1][0];a[1]=rt[rt.length-1][1]})
+  brouter(pa,a).then(rt=>{const len=L=>{let s=0;for(let i=1;i<L.length;i++)s+=LLD(L[i-1],L[i]);return s},st=LLD(pa,a);
+    if(len(rt)>1.8*st+250){let loc=null;try{graph=null;if(gmap.getZoom()>=13)loc=routeLL(pa,a)}catch(e){}
+      if(loc&&len(loc)<len(rt)){loc[0]=pa.slice();loc[loc.length-1]=a.slice();rt=loc}}
+    if(LLD(rt[0],pa)>2)rt.unshift(pa.slice());seg.splice(0,seg.length,...rt);a[0]=rt[rt.length-1][0];a[1]=rt[rt.length-1][1];const nx=segs[segs.indexOf(seg)+1];if(nx&&nx.length&&LLD(nx[0],a)>2)nx.unshift(a.slice())})
     .catch(()=>{let loc=null;try{if(gmap.getZoom()>=13)loc=routeLL(pa,a)}catch(e){}if(loc){loc[0]=pa.slice();loc[loc.length-1]=a.slice();seg.splice(0,seg.length,...loc)}else seg.straight=true})
     .finally(()=>{seg.pending=false;if(segs.includes(seg))updCreate()})}
-async function sampleLL(){const poly=[];if(anchors.length===1)poly.push(anchors[0]);segs.forEach((s,k)=>s.forEach((p,i)=>{if(k&&!i)return;poly.push(p)}));
+async function sampleLL(){const poly=[];if(anchors.length===1)poly.push(anchors[0]);segs.forEach(s=>s.forEach(p=>{const l=poly[poly.length-1];if(!l||l[0]!==p[0]||l[1]!==p[1])poly.push(p)}));
   if(!poly.length)return[];const out=[[0,poly[0][0],poly[0][1]]];let d=0,nx=25;
   for(let i=1;i<poly.length;i++){const p0=poly[i-1],p1=poly[i],L=LLD(p0,p1);
     while(L>0&&d+L>=nx){const f=(nx-d)/L;out.push([nx,p0[0]+(p1[0]-p0[0])*f,p0[1]+(p1[1]-p0[1])*f]);nx+=25}d+=L}
@@ -936,7 +939,7 @@ async function sampleLL(){const poly=[];if(anchors.length===1)poly.push(anchors[
   const E=await elevLL(out.map(o=>[o[1],o[2]]));
   return out.map((o,i)=>[Math.round(o[0]),0,0,E[i],o[1],o[2],0])}
 async function updCreate(){const my=++busy;
-  if(gmap&&gmap.getSource('rt')){const f=[];if(segs.length)f.push({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:segs.map(s=>s.map(p=>[p[1],p[0]]))}});
+  if(gmap&&gmap.getSource('rt')){const f=[];if(segs.length){const line=[];segs.forEach(s=>s.forEach(p=>{const l=line[line.length-1];if(!l||l[0]!==p[1]||l[1]!==p[0])line.push([p[1],p[0]])}));if(line.length>1)f.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:line}})}
     anchors.forEach((p,i)=>f.push({type:'Feature',properties:{first:i===0},geometry:{type:'Point',coordinates:[p[1],p[0]]}}));gmap.getSource('rt').setData({type:'FeatureCollection',features:f})}
   $('chint').textContent=segs.some(s=>s.pending)?'Buscando el camino por los senderos…':!anchors.length?'Toca el punto de salida. Mueve el mapa con un dedo y acerca o aleja con dos.':anchors.length===1?'Ahora toca el siguiente punto del recorrido.':(segs.length&&segs[segs.length-1].straight?'No encontré un camino ahí: ese tramo va en línea recta. ':'')+`${anchors.length} puntos. Sigue tocando para alargar el trayecto.`;
   const pts=await sampleLL();if(my!==busy)return;cpts=pts;
