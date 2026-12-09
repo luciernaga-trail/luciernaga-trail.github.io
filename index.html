@@ -92,7 +92,7 @@ button{cursor:pointer}
   </div>
   <button class="choice main" id="goNew2"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><path d="M17 3h4v4"/></svg></span><span><b>Crear trayecto</b><span style="color:#2E3A1A">Dibújalo en el mapa, punto por punto</span></span></button>
   <button class="choice" id="goTray"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span><b>Trayectos</b><span class="mute">Tus rutas guardadas y buscar las de otros</span></span></button>
-  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v14</span>
+  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v15</span>
 </section>
 
 <style>
@@ -130,6 +130,28 @@ button{cursor:pointer}
 .tchoice{display:flex;gap:14px;align-items:center;text-align:left;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--card);width:100%;color:var(--ink)}
 .tchoice b{font-size:18px;display:block}.tchoice .ic{width:48px;height:48px;border-radius:12px;background:var(--acc2);color:var(--acc);display:grid;place-items:center;flex:none}
 </style>
+<style>
+.fs{position:fixed;inset:0;z-index:60;background:#0E1412}
+.fs .cmapgl{position:absolute;inset:0;height:auto;min-height:0;border-radius:0}
+.fsTop{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:flex;gap:8px;align-items:center;pointer-events:none}
+.fsTop>*{pointer-events:auto}
+.fbtn{width:44px;height:44px;border-radius:12px;border:1px solid #2A3833;background:rgba(22,32,28,.92);color:var(--ink);font-size:18px;display:grid;place-items:center;flex:none}
+.fchip{height:44px;padding:0 14px;border-radius:999px;border:1px solid #3B5A2C;background:rgba(30,36,25,.95);color:#C8DD8A;font-weight:700;margin-right:auto}
+.fsPanel{position:absolute;left:12px;right:62px;top:calc(62px + env(safe-area-inset-top));background:rgba(22,32,28,.97);border:1px solid #2A3833;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto}
+.fsHint{position:absolute;left:12px;right:64px;top:calc(62px + env(safe-area-inset-top));background:rgba(14,20,18,.82);color:#D9E2DD;font-size:13px;padding:8px 12px;border-radius:10px;pointer-events:none}
+.fsPanel:not([hidden])~.fsHint{display:none}
+.fs .maplibregl-ctrl-top-right{top:calc(56px + env(safe-area-inset-top))}
+.fs .maplibregl-ctrl-bottom-right,.fs .maplibregl-ctrl-bottom-left{bottom:calc(196px + env(safe-area-inset-bottom))}
+.fsBottom{position:absolute;left:0;right:0;bottom:0;background:rgba(18,26,23,.97);border-top:1px solid #2A3833;border-radius:18px 18px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+.fsStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.fsStats .stat{padding:4px 0;background:none;border:0}
+.fsStats .stat span{font-size:11px}.fsStats .stat b{font-size:18px}
+.fsBtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.fsb{height:56px;border-radius:12px;border:1px solid #2A3833;background:#0E1412;color:var(--ink);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.fsb[aria-pressed=false]{color:var(--mute)}.fsb[aria-pressed=true]{color:var(--acc)}
+.fsb.save{background:var(--acc);color:#0E1412;border-color:var(--acc)}
+.fsSheet{position:absolute;left:0;right:0;bottom:0;background:#131C18;border-top:1px solid #2A3833;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
+</style>
 <section id="createMode" class="vstack" hidden>
   <div id="typeStep" class="vstack" style="gap:12px">
     <h1>Crear trayecto</h1>
@@ -137,35 +159,40 @@ button{cursor:pointer}
     <button class="tchoice" data-t="trail" type="button"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v4M6 12l3-4 4 1 3 3h3"/></svg></span><span><b>Trail running</b><span class="mute small">Correr por montaña y senderos</span></span></button>
     <button class="tchoice" data-t="senderismo" type="button"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M10 21l1-7-2-2 1-4 3 1 2 3h2M7 21l2-5M17 8v13"/></svg></span><span><b>Senderismo</b><span class="mute small">Caminar por montaña y senderos</span></span></button>
   </div>
-  <div id="drawStep" class="vstack" hidden>
-  <div>
-    <span class="badge" style="background:#1E2419;color:#C8DD8A" id="ctype">Trail running</span> <button type="button" id="ctypeChg" style="background:none;border:0;color:var(--acc);text-decoration:underline;font:inherit;font-size:13px;padding:0 4px">cambiar</button>
-    <h1 style="margin-top:10px">Crea tu trayecto</h1>
-    <div class="mute small" style="margin-top:4px">Toca el mapa para ir poniendo puntos; la línea sigue los senderos y caminos.</div>
-  </div>
-  <section class="card" style="display:flex;flex-direction:column;gap:10px">
-    <div style="font-weight:600">¿Dónde quieres crear la ruta?</div>
-    <div class="small mute">Busca un lugar o mueve el mapa. Con el botón ◎ del mapa vas a donde estás.</div>
-    <form id="zform" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px"><input id="zq" type="search" enterkeyhint="search" placeholder="Busca un cerro, vereda o pueblo" aria-label="Buscar un lugar" style="height:46px;border-radius:10px;border:1px solid var(--line);background:#0E1412;padding:0 12px;font-size:16px;color:var(--ink);min-width:0"><button class="ghost" type="submit" style="padding:0 14px">Buscar</button></form>
-    <div id="zres" style="display:flex;flex-direction:column;gap:6px"></div>
-    <div class="small mute" id="zmsg" hidden></div>
-  </section>
-  <button class="toggle" id="snap" aria-pressed="true"><span>Pegar la línea a senderos y calles</span><span id="snapv">Sí</span></button>
-  <div class="cmapgl" id="cmapgl" role="application" aria-label="Mapa para dibujar la ruta: toca para poner puntos"></div>
-  <div class="small mute" id="chint">Toca el punto de salida.</div>
-  <div class="small" style="display:flex;gap:14px;flex-wrap:wrap;color:var(--mute)"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" stroke="#F2B84B" stroke-width="2" stroke-dasharray="5 4"/></svg>Camino de la comunidad (lo pasó alguien, aún no está en el mapa oficial)</span></div>
-  <div class="row3" id="cstats"></div>
-  <section class="card"><div class="mute small" style="margin-bottom:6px">Altimetría de lo que llevas</div><div class="fig" id="cprof" style="height:130px"></div></section>
-  <div class="btns"><button class="ghost" id="undo">Deshacer punto</button><button class="ghost" id="clr">Borrar todo</button></div>
-  <section class="card vstack" style="gap:10px">
-    <div style="font-weight:600">Guardar trayecto</div>
-    <label class="f">Nombre del trayecto<input id="cname" type="text" placeholder="Ej.: Subida por la quebrada La Honda"></label>
-    <div class="row2"><label class="f">Tu nombre<input id="cfN" type="text" autocomplete="given-name"></label><label class="f">Tu apellido<input id="cfA" type="text" autocomplete="family-name"></label></div>
-    <div class="small mute">Queda guardado en tu celular y público. Para cuidar tu privacidad, no se muestran los primeros y últimos 200 m.</div>
-    <button class="cta" id="csave">Guardar trayecto</button>
-    <div class="small" id="cmsg" hidden></div>
-  </section>
-  <div class="small mute">Mapa con datos abiertos: calles, senderos y quebradas de © colaboradores de OpenStreetMap (OpenFreeMap) y relieve de AWS Terrain Tiles. Las zonas que ya viste quedan guardadas para usarlas sin señal. Caminos calculados con BRouter.</div>
+  <div id="drawStep" class="fs" hidden>
+    <div class="cmapgl" id="cmapgl" role="application" aria-label="Mapa para dibujar el trayecto: toca para poner puntos"></div>
+    <div class="fsTop">
+      <button class="fbtn" id="fsExit" type="button" aria-label="Salir del mapa">✕</button>
+      <button class="fchip" id="ctypeChg" type="button"><span id="ctype">Trail running</span> ▾</button>
+      <button class="fbtn" id="fsFind" type="button" aria-label="Buscar un lugar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+    </div>
+    <div class="fsPanel" id="findPanel" hidden>
+      <form id="zform" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px"><input id="zq" type="search" enterkeyhint="search" placeholder="Busca un cerro, vereda o pueblo" aria-label="Buscar un lugar" style="height:46px;border-radius:10px;border:1px solid var(--line);background:#0E1412;padding:0 12px;font-size:16px;color:var(--ink);min-width:0"><button class="ghost" type="submit" style="padding:0 14px">Buscar</button></form>
+      <div id="zres" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="small mute" id="zmsg" hidden></div>
+    </div>
+    <div class="fsHint" id="chint">Toca el punto de salida.</div>
+    <div class="fsBottom">
+      <div class="fsStats" id="cstats"></div>
+      <div class="fig" id="cprof" style="height:64px"></div>
+      <div class="fsBtns">
+        <button class="fsb" id="undo" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>Deshacer</button>
+        <button class="fsb" id="clr" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Borrar</button>
+        <button class="fsb" id="snap" type="button" aria-pressed="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/></svg><span>Senderos <b id="snapv">Sí</b></span></button>
+        <button class="fsb save" id="fsSave" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Guardar</button>
+      </div>
+    </div>
+    <div class="fsSheet" id="saveSheet" hidden>
+      <div class="vstack" style="gap:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Guardar trayecto</b><button class="fbtn" id="sheetClose" type="button" aria-label="Cerrar">✕</button></div>
+        <label class="f">Nombre del trayecto<input id="cname" type="text" placeholder="Ej.: Subida por la quebrada La Honda"></label>
+        <div class="row2"><label class="f">Tu nombre<input id="cfN" type="text" autocomplete="given-name"></label><label class="f">Tu apellido<input id="cfA" type="text" autocomplete="family-name"></label></div>
+        <div class="small mute">Queda guardado en tu celular y público. Para cuidar tu privacidad, no se muestran los primeros y últimos 200 m.</div>
+        <button class="cta" id="csave" type="button">Guardar trayecto</button>
+        <div class="small" id="cmsg" hidden></div>
+        <div class="small mute" style="font-size:11px">Mapa: © colaboradores de OpenStreetMap (OpenFreeMap) · Relieve: AWS Terrain Tiles · Caminos: BRouter</div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -918,7 +945,7 @@ async function updCreate(){const my=++busy;
   $('cstats').innerHTML=[['Distancia',fmtKm(L)+' km'],['Desnivel +',fmtInt(up)+' m'],['Desnivel −',fmtInt(dn)+' m']].map(s=>`<div class="stat"><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
   drawCProf()}
 const cprof=$('cprof');
-function drawCProf(){const W=cprof.clientWidth,H=cprof.clientHeight;if(!W)return;if(cpts.length<2){cprof.innerHTML=`<div class="mute small" style="padding:40px 0;text-align:center">Aparece cuando pongas dos puntos</div>`;return}
+function drawCProf(){const W=cprof.clientWidth,H=cprof.clientHeight;if(!W)return;if(cpts.length<2){cprof.innerHTML=`<div class="mute small" style="padding:20px 0;text-align:center">La altimetría aparece cuando pongas dos puntos</div>`;return}
   const L=cpts[cpts.length-1][0]||1;let lo=Infinity,hi=-Infinity;cpts.forEach(p=>{lo=Math.min(lo,p[3]);hi=Math.max(hi,p[3])});lo-=15;hi+=15;
   const x=d=>4+d/L*(W-8),y=e=>8+(1-(e-lo)/(hi-lo))*(H-26);const l=cpts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[3]).toFixed(1)).join('');
   cprof.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Altimetría de la ruta que estás dibujando"><path d="${l} L${x(L)} ${H-18} L${x(0)} ${H-18}Z" fill="#1E2B25"/><path d="${l}" fill="none" stroke="#D8F36A" stroke-width="2"/><text x="4" y="${H-4}" fill="#6E7F78" font-size="11">${fmtInt(lo+15)} m</text><text x="${W-4}" y="${H-4}" text-anchor="end" fill="#6E7F78" font-size="11">${fmtKm(L)} km</text></svg>`}
@@ -926,11 +953,16 @@ new ResizeObserver(drawCProf).observe(cprof);
 function topoBg(){const w=DEMO.w,h=DEMO.h;
   $('topoBg').innerHTML=`<svg viewBox="0 0 ${h} ${w}" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="tfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1412" stop-opacity=".1"/><stop offset=".55" stop-color="#0E1412" stop-opacity=".55"/><stop offset="1" stop-color="#0E1412" stop-opacity=".2"/></linearGradient></defs><g transform="translate(${h} 0) rotate(90)" fill="none" stroke-linejoin="round">${DEMO.contours.map(c=>{const k=c.e%100===0;return `<path d="${c.d}" stroke="${k?'#4C6556':'#2F3F38'}" stroke-width="${k?1.2:.8}" opacity="${k?.7:.55}"/>`}).join('')}</g><rect width="${h}" height="${w}" fill="url(#tfade)"/></svg>`}
 function setMode(m){$('topoBg').hidden=m!=='H';$('homeMode').hidden=m!=='H';$('trayMode').hidden=m!=='T';$('viewMode').hidden=m!=='V';$('createMode').hidden=m!=='N';$('home').hidden=m==='H';$('upTop').hidden=m!=='V';
-  if(m==='N'){$('typeStep').hidden=!!ctype;$('drawStep').hidden=!ctype;if(ctype)openCreate()}if(m==='V'){drawProf();if(vmap)setTimeout(()=>vmap.resize(),0)}if(m==='N')drawCProf();if(m==='T')renderList();if(m==='N'){const a=autor();if(!$('cfN').value)$('cfN').value=a.n;if(!$('cfA').value)$('cfA').value=a.a}window.scrollTo({top:0})}
+  if(m==='N'){$('typeStep').hidden=!!ctype;$('drawStep').hidden=!ctype;if(ctype)openCreate()}fsLock(m==='N'&&!!ctype);if(m==='V'){drawProf();if(vmap)setTimeout(()=>vmap.resize(),0)}if(m==='N')drawCProf();if(m==='T')renderList();if(m==='N'){const a=autor();if(!$('cfN').value)$('cfN').value=a.n;if(!$('cfA').value)$('cfA').value=a.a}window.scrollTo({top:0})}
 $('home').onclick=()=>setMode('H');$('goTray').onclick=()=>{setMode('T');publicarPendientes()};$('goNew').onclick=()=>{ctype='';setMode('N')};$('goNew2').onclick=()=>{ctype='';setMode('N')};
 let ctype='';
-document.querySelectorAll('.tchoice').forEach(b=>b.onclick=()=>{ctype=b.dataset.t;$('ctype').textContent=TIPOS[ctype];$('typeStep').hidden=true;$('drawStep').hidden=false;openCreate();window.scrollTo({top:0})});
-$('ctypeChg').onclick=()=>{$('typeStep').hidden=false;$('drawStep').hidden=true};
+document.querySelectorAll('.tchoice').forEach(b=>b.onclick=()=>{ctype=b.dataset.t;$('ctype').textContent=TIPOS[ctype];$('typeStep').hidden=true;$('drawStep').hidden=false;fsLock(true);openCreate();window.scrollTo({top:0})});
+function fsLock(on){document.documentElement.style.overflow=on?'hidden':'';document.body.style.overflow=on?'hidden':'';if(on&&gmap)setTimeout(()=>{gmap.resize();drawCProf()},50)}
+$('fsExit').onclick=()=>{$('saveSheet').hidden=true;$('findPanel').hidden=true;fsLock(false);setMode(anchors.length?'T':'H')};
+$('fsFind').onclick=()=>{const p=$('findPanel');p.hidden=!p.hidden;if(!p.hidden)$('zq').focus()};
+$('fsSave').onclick=()=>{if(cpts.length<3||cpts[cpts.length-1][0]<200){$('chint').textContent='Dibuja al menos unos 200 m de trayecto antes de guardar.';return}const a=autor();if(!$('cfN').value)$('cfN').value=a.n;if(!$('cfA').value)$('cfA').value=a.a;$('saveSheet').hidden=false};
+$('sheetClose').onclick=()=>{$('saveSheet').hidden=true};
+$('ctypeChg').onclick=()=>{$('typeStep').hidden=false;$('drawStep').hidden=true;fsLock(false)};
 const tabT=w=>{$('tMine').setAttribute('aria-selected',w==='m');$('tAll').setAttribute('aria-selected',w==='a');$('mineBox').hidden=w!=='m';$('allBox').hidden=w!=='a';if(w==='a'&&!$('srch').innerHTML)buscar()};
 $('tMine').onclick=()=>tabT('m');$('tAll').onclick=()=>tabT('a');
 $('sform').onsubmit=e=>{e.preventDefault();buscar()};
@@ -946,17 +978,17 @@ $('zform').onsubmit=async e=>{e.preventDefault();const q=$('zq').value.trim();if
   try{const c=gmap?gmap.getCenter():{lat:6.2,lng:-75.6};const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lang=default&lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}`);const js=await r.json();const fs=(js.features||[]).slice(0,5);
     if(!fs.length){msg.textContent='No encontré ese lugar. Prueba con otro nombre o agrega el municipio.';return}msg.hidden=true;
     $('zres').innerHTML=fs.map((f,i)=>{const p=f.properties||{};const sub=[p.city||p.county,p.state,p.country].filter(Boolean).join(', ');return `<button class="ritem" data-i="${i}" type="button"><span><b>${esc(p.name||q)}</b><br><span class="mute small">${esc(sub)}</span></span></button>`}).join('');
-    $('zres').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const f=fs[+b.dataset.i],[lo,la]=f.geometry.coordinates;$('zres').innerHTML='';$('zq').value='';await initGL();gmap.flyTo({center:[lo,la],zoom:15,speed:1.6});$('cmapgl').scrollIntoView({behavior:'smooth',block:'center'})})}
+    $('zres').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const f=fs[+b.dataset.i],[lo,la]=f.geometry.coordinates;$('zres').innerHTML='';$('zq').value='';await initGL();$('findPanel').hidden=true;gmap.flyTo({center:[lo,la],zoom:15,speed:1.6})})}
   catch(err){msg.textContent='No pude buscar. Revisa que tengas señal.'}};
 $('snap').onclick=()=>{snapOn=!snapOn;$('snap').setAttribute('aria-pressed',snapOn);$('snapv').textContent=snapOn?'Sí':'No'};
 $('undo').onclick=()=>{if(!anchors.length)return;anchors.pop();if(segs.length>=anchors.length&&segs.length)segs.pop();updCreate()};
 $('clr').onclick=()=>{anchors=[];segs=[];updCreate()};
 $('csave').onclick=()=>{const say=s=>{$('cmsg').hidden=false;$('cmsg').textContent=s};
-  if(cpts.length<3||cpts[cpts.length-1][0]<200){say('Dibuja al menos unos 200 m de trayecto antes de guardar.');$('cmapgl').scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(cpts.length<3||cpts[cpts.length-1][0]<200){say('Dibuja al menos unos 200 m de trayecto antes de guardar.');return}
   const a=leerAutor('cf');if(!a){say('Escribe tu nombre y tu apellido (son obligatorios).');return}
   const nm=$('cname').value.trim();if(!nm){say('Ponle un nombre al trayecto.');$('cname').focus();return}
   const t=nuevoMio({origen:'creado',nombre:nm,tipo:ctype||'trail',autor:a,ll:cpts.map(p=>[p[4],p[5],p[3]])});
-  load(rFromMine(t));anchors=[];segs=[];$('cname').value='';$('cmsg').hidden=true;updCreate();setMode('V');guardarYPublicar(t,$('ownMsg'))};
+  $('saveSheet').hidden=true;fsLock(false);load(rFromMine(t));anchors=[];segs=[];$('cname').value='';$('cmsg').hidden=true;updCreate();setMode('V');guardarYPublicar(t,$('ownMsg'))};
 
 load(MY[0].r());topoBg();setMode('H');osmReturn();setTimeout(publicarPendientes,1500);
 if('serviceWorker' in navigator&&/github\.io$|^localhost$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
