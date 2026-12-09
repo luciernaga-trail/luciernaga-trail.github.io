@@ -92,7 +92,7 @@ button{cursor:pointer}
   </div>
   <button class="choice main" id="goNew2"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><path d="M17 3h4v4"/></svg></span><span><b>Crear trayecto</b><span style="color:#2E3A1A">Dibújalo en el mapa, punto por punto</span></span></button>
   <button class="choice" id="goTray"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span><b>Trayectos</b><span class="mute">Tus rutas guardadas y buscar las de otros</span></span></button>
-  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v18</span>
+  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v19</span>
 </section>
 
 <style>
@@ -132,6 +132,10 @@ button{cursor:pointer}
 </style>
 <style>
 .fs{position:fixed;inset:0;z-index:60;background:#0E1412}
+.estPanel{position:absolute;right:58px;top:10px;z-index:5;background:rgba(22,32,28,.97);border:1px solid #2A3833;border-radius:14px;padding:10px;width:min(300px,calc(100% - 80px))}
+.fs .estPanel{top:calc(56px + env(safe-area-inset-top))}
+[data-estilo=claro] .fsHint,[data-estilo=topo] .fsHint{background:rgba(14,20,18,.82)}
+.fs:has(.estPanel) .fsHint{display:none}
 .fs .cmapgl{position:absolute;inset:0;height:auto;min-height:0;border-radius:0}
 .fsTop{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:flex;gap:8px;align-items:center;pointer-events:none}
 .fsTop>*{pointer-events:auto}
@@ -485,7 +489,7 @@ async function drawMapGL(){await libs();const g=viewGeo(),b=routeBounds(R.pts);
       vmap.addLayer({id:'vstart',type:'circle',source:'vpts',filter:['==',['get','start'],true],paint:{'circle-radius':8,'circle-color':'#D8F36A','circle-stroke-color':'#0E1412','circle-stroke-width':3}});
       vmap.addLayer({id:'vptc',type:'circle',source:'vpts',filter:['!=',['get','start'],true],paint:{'circle-radius':['case',['>',['length',['get','t']],2],17,11],'circle-color':'#0E1412','circle-stroke-color':'#D8F36A','circle-stroke-width':2.5}});
       vmap.addLayer({id:'vptl',type:'symbol',source:'vpts',filter:['!=',['get','start'],true],layout:{'text-field':['get','t'],'text-font':['Noto Sans Regular'],'text-size':12,'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#E8EDE9'}});
-      vmap.__key=null})();}
+      aplicarEstilo(vmap);vmap.__key=null})();}
   await vReady;
   vmap.getSource('vline').setData(g.line);vmap.getSource('vnt').setData(g.nt);vmap.getSource('vpts').setData(g.pts);
   const key=R.name+'|'+R.pts.length+'|'+R.pts[0][4];if(vmap.__key!==key){vmap.__key=key;vmap.resize();vmap.fitBounds(b,{padding:30,duration:0})}
@@ -867,16 +871,40 @@ let libP=null,DEMSRC=null;
 function libs(){if(!libP){libP=(async()=>{const css=document.createElement('link');css.rel='stylesheet';css.href=ML+'maplibre-gl.css';document.head.appendChild(css);
   await loadScript(ML+'maplibre-gl.js');await loadScript(MC);
   DEMSRC=new mlcontour.DemSource({url:TERR+'{z}/{x}/{y}.png',encoding:'terrarium',maxzoom:13,worker:true});DEMSRC.setupMaplibre(maplibregl)})();libP.catch(()=>{libP=null})}return libP}
+/* Estilos de mapa: Oscuro (Luciérnaga), Claro y Topográfico (OpenTopoMap) */
+const ESTILOS={oscuro:'Oscuro',claro:'Claro',topo:'Topográfico'};
+let estilo=(()=>{try{return localStorage.getItem('luc_estilo')||'oscuro'}catch(e){return'oscuro'}})();
+const PAL={
+  oscuro:{bg:'#0E1412',hs:['#050807','#22302A','#0E1412',.35],park:'#12201A',urban:'#1A2420',bld:'#1E2925',water:'#244A60',cmin:'#26352F',cmaj:'#3A5046',cl:['#6E7F78','#0E1412'],ww:'#4E9CC9',path:'#B39B6B',minor:'#6E7D76',major:'#9AA8A2',wn:['#8EC3E2','#0E1412'],pk:['#D7E0DB','#0E1412'],pl:['#9AA8A2','#0E1412'],route:'#D8F36A',casing:'#0E1412'},
+  claro:{bg:'#F3F0E8',hs:['#9C8F7A','#FFFFFF','#F3F0E8',.3],park:'#DCE8CF',urban:'#E7E2D7',bld:'#D9D2C4',water:'#A8CDE4',cmin:'#D8C9AE',cmaj:'#B59C74',cl:['#8C7350','#F3F0E8'],ww:'#3E8DC4',path:'#8B5A2B',minor:'#B8B0A2',major:'#E09B3D',wn:['#2F6F9E','#F3F0E8'],pk:['#3D3528','#F3F0E8'],pl:['#4A4A4A','#F3F0E8'],route:'#E4572E',casing:'#FFFFFF'}};
+const BASEL=['shade','park','urban','bld','water','cmin','cmaj','cl','ww','path','minor','major','wname','peak','place','livepath','vcase'];
+function aplicarEstilo(m){if(!m||!m.getStyle())return;const topo=estilo==='topo',P=PAL[topo?'claro':estilo];const S=(id,k,v)=>{if(m.getLayer(id))m.setPaintProperty(id,k,v)};
+  if(!m.getSource('otm'))m.addSource('otm',{type:'raster',tiles:['https://a.tile.opentopomap.org/{z}/{x}/{y}.png','https://b.tile.opentopomap.org/{z}/{x}/{y}.png','https://c.tile.opentopomap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:17,attribution:'Topográfico: © OpenTopoMap (CC-BY-SA)'});
+  if(!m.getLayer('otm'))m.addLayer({id:'otm',type:'raster',source:'otm',paint:{'raster-opacity':1}},'shade');
+  m.setLayoutProperty('otm','visibility',topo?'visible':'none');
+  ['shade','park','urban','bld','water','cmin','cmaj','cl','ww','minor','major','wname','peak','place'].forEach(id=>{if(m.getLayer(id))m.setLayoutProperty(id,'visibility',topo?'none':'visible')});
+  S('bg','background-color',P.bg);S('shade','hillshade-shadow-color',P.hs[0]);S('shade','hillshade-highlight-color',P.hs[1]);S('shade','hillshade-accent-color',P.hs[2]);S('shade','hillshade-exaggeration',P.hs[3]);
+  S('park','fill-color',P.park);S('urban','fill-color',P.urban);S('bld','fill-color',P.bld);S('water','fill-color',P.water);S('cmin','line-color',P.cmin);S('cmaj','line-color',P.cmaj);
+  S('cl','text-color',P.cl[0]);S('cl','text-halo-color',P.cl[1]);S('ww','line-color',P.ww);S('path','line-color',P.path);S('livepath','line-color',P.path);S('minor','line-color',P.minor);S('major','line-color',P.major);
+  S('wname','text-color',P.wn[0]);S('wname','text-halo-color',P.wn[1]);S('peak','text-color',P.pk[0]);S('peak','text-halo-color',P.pk[1]);S('place','text-color',P.pl[0]);S('place','text-halo-color',P.pl[1]);
+  S('rtline','line-color',P.route);S('rtcase','line-color',P.casing);S('vline','line-color',P.route);S('vcase','line-color',P.casing);
+  S('rtpts','circle-stroke-color',P.route);S('rtpts','circle-color',['case',['get','first'],P.route,P.casing]);S('vstart','circle-color',P.route);S('vptc','circle-stroke-color',P.route);
+  m.getContainer().dataset.estilo=estilo}
+function ponerEstilo(e){estilo=e;try{localStorage.setItem('luc_estilo',e)}catch(x){}[gmap,vmap].forEach(m=>{try{aplicarEstilo(m)}catch(x){}});document.querySelectorAll('.estOpt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===e))}
+function menuEstilos(){return `<div class="small mute" style="margin-bottom:2px">Estilo del mapa</div><div class="seg2">${Object.entries(ESTILOS).map(([k,v])=>`<button type="button" class="segb estOpt" data-e="${k}" aria-pressed="${k===estilo}">${v}</button>`).join('')}</div>`}
+class EstiloCtl{onAdd(m){this.m=m;const d=document.createElement('div');d.className='maplibregl-ctrl maplibregl-ctrl-group';d.innerHTML='<button type="button" title="Estilo del mapa" aria-label="Estilo del mapa"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E8EDE9" stroke-width="2" style="margin:auto;display:block"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>';
+  d.querySelector('button').onclick=()=>{const c=m.getContainer();let p=c.querySelector('.estPanel');if(p){p.remove();return}p=document.createElement('div');p.className='estPanel';p.innerHTML=menuEstilos();c.appendChild(p);
+    p.querySelectorAll('.estOpt').forEach(b=>b.onclick=()=>{ponerEstilo(b.dataset.e);p.remove()})};return d}onRemove(){}}
 function niceMap(container,bounds){const m=new maplibregl.Map({container,style:glStyle(DEMSRC),bounds,fitBoundsOptions:{padding:30},maxZoom:17.5,dragRotate:false,pitchWithRotate:false,attributionControl:{compact:true}});
   m.touchZoomRotate.disableRotation();m.keyboard.disableRotation();m.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
-  m.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:false,fitBoundsOptions:{maxZoom:15}}),'top-right');return m}
+  m.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:false,fitBoundsOptions:{maxZoom:15}}),'top-right');m.addControl(new EstiloCtl(),'top-right');return m}
 async function initGL(){if(gReady)return gReady;gReady=(async()=>{
   await libs();const dem=DEMSRC;
   let s=90,n=-90,w=180,e=-180;DEMO.pts.forEach(p=>{s=Math.min(s,p[4]);n=Math.max(n,p[4]);w=Math.min(w,p[5]);e=Math.max(e,p[5])});
   gmap=new maplibregl.Map({container:'cmapgl',style:glStyle(dem),bounds:[[w,s],[e,n]],fitBoundsOptions:{padding:30},maxZoom:17.5,dragRotate:false,pitchWithRotate:false,attributionControl:{compact:true}});
   gmap.touchZoomRotate.disableRotation();gmap.keyboard.disableRotation();
   gmap.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
-  gmap.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:false,fitBoundsOptions:{maxZoom:15}}),'top-right');
+  gmap.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:false,fitBoundsOptions:{maxZoom:15}}),'top-right');gmap.addControl(new EstiloCtl(),'top-right');
   await new Promise(r=>gmap.once('load',r));
   document.querySelectorAll('#cmapgl .maplibregl-compact-show').forEach(x=>x.classList.remove('maplibregl-compact-show'));
   gmap.addSource('live',{type:'geojson',data:LIVE.fc});
@@ -889,7 +917,8 @@ async function initGL(){if(gReady)return gReady;gReady=(async()=>{
   gmap.addLayer({id:'rtcase',type:'line',source:'rt',filter:['!=',['geometry-type'],'Point'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#0E1412','line-width':8,'line-opacity':.7}});
   gmap.addLayer({id:'rtline',type:'line',source:'rt',filter:['!=',['geometry-type'],'Point'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#D8F36A','line-width':4}});
   gmap.addLayer({id:'rtpts',type:'circle',source:'rt',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':['case',['get','first'],8,5],'circle-color':['case',['get','first'],'#D8F36A','#0E1412'],'circle-stroke-color':'#D8F36A','circle-stroke-width':3}});
-  gmap.on('click',e=>addPointLL(e.lngLat.lat,e.lngLat.lng));
+  aplicarEstilo(gmap);
+  gmap.on('click',e=>{const p=gmap.getContainer().querySelector('.estPanel');if(p){p.remove();return}addPointLL(e.lngLat.lat,e.lngLat.lng)});
   gmap.on('moveend',()=>{graph=null});gmap.on('sourcedata',e=>{if(e.sourceId==='omt'&&e.isSourceLoaded)graph=null});
   updCreate()})();
   gReady.catch(()=>{gReady=null;$('chint').textContent='No pude cargar el mapa. Revisa que tengas señal y vuelve a entrar.'});return gReady}
