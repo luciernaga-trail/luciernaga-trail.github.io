@@ -92,7 +92,7 @@ button{cursor:pointer}
   </div>
   <button class="choice main" id="goNew2"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><path d="M17 3h4v4"/></svg></span><span><b>Crear trayecto</b><span style="color:#2E3A1A">Dibújalo en el mapa, punto por punto</span></span></button>
   <button class="choice" id="goTray"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span><b>Trayectos</b><span class="mute">Tus rutas guardadas y buscar las de otros</span></span></button>
-  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v16</span>
+  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v17</span>
 </section>
 
 <style>
@@ -926,8 +926,9 @@ function addPointLL(la,lo){const a=[la,lo];
   if(!snapOn){updCreate();return}
   seg.pending=true;updCreate();$('chint').textContent='Buscando el camino por los senderos…';
   brouter(pa,a).then(rt=>{const len=L=>{let s=0;for(let i=1;i<L.length;i++)s+=LLD(L[i-1],L[i]);return s},st=LLD(pa,a);
-    if(len(rt)>1.8*st+250){let loc=null;try{graph=null;if(gmap.getZoom()>=13)loc=routeLL(pa,a)}catch(e){}
-      if(loc&&len(loc)<len(rt)){loc[0]=pa.slice();loc[loc.length-1]=a.slice();rt=loc}}
+    /* BRouter cobra más las subidas: comparar siempre con los senderos del mapa y quedarse con el más corto */
+    {let loc=null;try{if(gmap.getZoom()>=13)loc=routeLL(pa,a)}catch(e){}
+      if(loc&&len(loc)<len(rt)*0.92){loc[0]=pa.slice();loc[loc.length-1]=a.slice();rt=loc}}
     if(LLD(rt[0],pa)>2)rt.unshift(pa.slice());seg.splice(0,seg.length,...rt);a[0]=rt[rt.length-1][0];a[1]=rt[rt.length-1][1];const nx=segs[segs.indexOf(seg)+1];if(nx&&nx.length&&LLD(nx[0],a)>2)nx.unshift(a.slice())})
     .catch(()=>{let loc=null;try{if(gmap.getZoom()>=13)loc=routeLL(pa,a)}catch(e){}if(loc){loc[0]=pa.slice();loc[loc.length-1]=a.slice();seg.splice(0,seg.length,...loc)}else seg.straight=true})
     .finally(()=>{seg.pending=false;if(segs.includes(seg))updCreate()})}
