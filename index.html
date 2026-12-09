@@ -90,13 +90,8 @@ button{cursor:pointer}
   <div class="hero">
     <div class="cap"><h1 style="font-size:28px">Rutas de montaña, hechas por corredores y caminantes</h1><div class="mute small" style="margin-top:6px">Crea, planea y lleva tus rutas al reloj o al celular para usarlas sin conexión.</div></div>
   </div>
-  <button class="choice main" id="goNew"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><path d="M17 3h4v4"/></svg></span><span><b>Crear una ruta nueva</b><span>Dibújala en el mapa, punto por punto</span></span></button>
-  <label class="choice"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg></span><span><b>Subir un GPX</b><span class="mute">De tu reloj, de Strava o de una carrera</span></span><input id="file2" type="file" accept=".gpx,application/gpx+xml" hidden></label>
-  <div style="display:flex;flex-direction:column;gap:8px">
-    <h2>Mis rutas</h2>
-    <div class="rlist" id="rlist"></div>
-  </div>
-  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v12</span>
+  <button class="choice main" id="goTray"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><circle cx="20" cy="4" r="1.5"/></svg></span><span><b>Trayectos</b><span style="color:#2E3A1A">Crea, guarda y busca rutas</span></span></button>
+  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v13</span>
 </section>
 
 <style>
@@ -115,11 +110,37 @@ button{cursor:pointer}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:#0E1412;font-weight:600;width:100%}
 .toggle[aria-pressed=true]{border-color:#3B5A2C;background:var(--acc2);color:var(--acc)}
 </style>
+<section id="trayMode" class="vstack" hidden>
+  <h1>Trayectos</h1>
+  <button class="cta" id="goNew" type="button">+ Crear trayecto</button>
+  <label class="ghost" style="display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">Subir un GPX<input id="file2" type="file" accept=".gpx,application/gpx+xml,.xml" hidden></label>
+  <div class="tabs" role="tablist"><button role="tab" id="tMine" aria-selected="true">Mis trayectos</button><button role="tab" id="tAll" aria-selected="false">Buscar</button></div>
+  <div id="mineBox"><div class="rlist" id="rlist"></div><div class="small mute" style="margin-top:10px">Tus trayectos quedan guardados en este celular y públicos para que otros los encuentren.</div></div>
+  <div id="allBox" hidden class="vstack" style="gap:10px">
+    <form id="sform" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px"><input id="sq" type="search" enterkeyhint="search" placeholder="Nombre, apellido o lugar" aria-label="Buscar trayectos" style="height:46px;border-radius:10px;border:1px solid var(--line);background:#0E1412;padding:0 12px;font-size:16px;color:var(--ink);min-width:0"><button class="ghost" type="submit" style="padding:0 14px">Buscar</button></form>
+    <div class="seg2" id="sTipos"><button type="button" class="segb" data-t="" aria-pressed="true">Todos</button><button type="button" class="segb" data-t="trail" aria-pressed="false">Trail running</button><button type="button" class="segb" data-t="senderismo" aria-pressed="false">Senderismo</button></div>
+    <div class="rlist" id="srch"></div>
+  </div>
+</section>
+<style>
+.seg2{display:flex;gap:6px;flex-wrap:wrap}.segb{flex:1;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#0E1412;color:var(--ink);font-weight:600;font-size:14px}
+.segb[aria-pressed=true]{background:var(--acc);color:#0E1412;border-color:var(--acc)}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tchoice{display:flex;gap:14px;align-items:center;text-align:left;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--card);width:100%;color:var(--ink)}
+.tchoice b{font-size:18px;display:block}.tchoice .ic{width:48px;height:48px;border-radius:12px;background:var(--acc2);color:var(--acc);display:grid;place-items:center;flex:none}
+</style>
 <section id="createMode" class="vstack" hidden>
+  <div id="typeStep" class="vstack" style="gap:12px">
+    <h1>Crear trayecto</h1>
+    <div class="mute">¿Qué tipo de trayecto vas a crear?</div>
+    <button class="tchoice" data-t="trail" type="button"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v4M6 12l3-4 4 1 3 3h3"/></svg></span><span><b>Trail running</b><span class="mute small">Correr por montaña y senderos</span></span></button>
+    <button class="tchoice" data-t="senderismo" type="button"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M10 21l1-7-2-2 1-4 3 1 2 3h2M7 21l2-5M17 8v13"/></svg></span><span><b>Senderismo</b><span class="mute small">Caminar por montaña y senderos</span></span></button>
+  </div>
+  <div id="drawStep" class="vstack" hidden>
   <div>
-    <span class="badge" style="background:#1E2419;color:#C8DD8A">Nueva ruta · ⚪ sin verificar</span>
-    <h1 style="margin-top:10px">Crea una ruta desde cero</h1>
-    <div class="mute small" style="margin-top:4px">Toca el mapa para ir poniendo puntos. Puedes moverte por el mapa arrastrando.</div>
+    <span class="badge" style="background:#1E2419;color:#C8DD8A" id="ctype">Trail running</span> <button type="button" id="ctypeChg" style="background:none;border:0;color:var(--acc);text-decoration:underline;font:inherit;font-size:13px;padding:0 4px">cambiar</button>
+    <h1 style="margin-top:10px">Crea tu trayecto</h1>
+    <div class="mute small" style="margin-top:4px">Toca el mapa para ir poniendo puntos; la línea sigue los senderos y caminos.</div>
   </div>
   <section class="card" style="display:flex;flex-direction:column;gap:10px">
     <div style="font-weight:600">¿Dónde quieres crear la ruta?</div>
@@ -135,9 +156,16 @@ button{cursor:pointer}
   <div class="row3" id="cstats"></div>
   <section class="card"><div class="mute small" style="margin-bottom:6px">Altimetría de lo que llevas</div><div class="fig" id="cprof" style="height:130px"></div></section>
   <div class="btns"><button class="ghost" id="undo">Deshacer punto</button><button class="ghost" id="clr">Borrar todo</button></div>
-  <label class="f">Nombre de la ruta<input id="cname" type="text" placeholder="Ej.: Subida por la quebrada La Honda"></label>
-  <button class="cta" id="csave">Guardar y ver su ficha</button>
-  <div class="small mute">Mapa con datos abiertos: calles, senderos y quebradas de © colaboradores de OpenStreetMap (OpenFreeMap) y relieve de AWS Terrain Tiles. Las zonas que ya viste quedan guardadas para usarlas sin señal.</div>
+  <section class="card vstack" style="gap:10px">
+    <div style="font-weight:600">Guardar trayecto</div>
+    <label class="f">Nombre del trayecto<input id="cname" type="text" placeholder="Ej.: Subida por la quebrada La Honda"></label>
+    <div class="row2"><label class="f">Tu nombre<input id="cfN" type="text" autocomplete="given-name"></label><label class="f">Tu apellido<input id="cfA" type="text" autocomplete="family-name"></label></div>
+    <div class="small mute">Queda guardado en tu celular y público. Para cuidar tu privacidad, no se muestran los primeros y últimos 200 m.</div>
+    <button class="cta" id="csave">Guardar trayecto</button>
+    <div class="small" id="cmsg" hidden></div>
+  </section>
+  <div class="small mute">Mapa con datos abiertos: calles, senderos y quebradas de © colaboradores de OpenStreetMap (OpenFreeMap) y relieve de AWS Terrain Tiles. Las zonas que ya viste quedan guardadas para usarlas sin señal. Caminos calculados con BRouter.</div>
+  </div>
 </section>
 
 <div id="viewMode" class="vstack" hidden>
@@ -146,6 +174,7 @@ button{cursor:pointer}
   <div id="sub" class="mute small" style="margin-top:4px"></div>
 </div>
 <div class="stats" id="stats"></div>
+<section class="card vstack" id="ownBox" hidden style="gap:10px"></section>
 
 <style>
 .map svg{display:block;width:100%;height:auto;border-radius:10px;background:#111917}
@@ -193,7 +222,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .chip.ok{background:#17301F;color:#8FE3A4}.chip.tight{background:#2A2414;color:#F2D27A}.chip.bad{background:#2A1715;color:#F2B3A8}
 .warnbox{background:#2A2414;border:1px solid #6A5520;border-radius:12px;padding:12px;font-size:13px;color:#F2E3B8}
 </style>
-<section style="display:flex;flex-direction:column;gap:12px">
+<section class="own" style="display:flex;flex-direction:column;gap:12px">
   <h2>Tu plan</h2>
   <div class="tabs" role="tablist">
     <button role="tab" id="tB" aria-selected="true">Mis datos</button>
@@ -229,7 +258,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .stopsel select{height:36px;border-radius:8px;border:1px solid var(--line);background:#0E1412;color:var(--ink);font-size:14px;padding:0 6px}
 .food{display:inline-block;margin-top:4px;font-size:12px;background:#2A2A14;color:#ECFAB0;border-radius:6px;padding:2px 7px}
 </style>
-<section style="display:flex;flex-direction:column;gap:10px">
+<section class="own" style="display:flex;flex-direction:column;gap:10px">
   <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Puntos de paso</h2><span class="mute small">Comida: plan general</span></div>
   <div class="tbl" id="tbl"></div>
   <div class="mute small">Plan general: comer algo cada 40–45 min y tomar unos 500 ml de agua por hora. Ajústalo a lo que te funciona.</div>
@@ -240,7 +269,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .ghost{height:48px;border-radius:14px;border:1px solid #3A4742;background:var(--card);font-weight:600;width:100%}
 ol.steps{margin:0;padding-left:20px;font-size:13px;color:#C7D1CC;display:flex;flex-direction:column;gap:4px}
 </style>
-<section style="display:flex;flex-direction:column;gap:10px">
+<section class="own" style="display:flex;flex-direction:column;gap:10px">
   <h2>Al reloj</h2>
   <button class="cta" id="dl">Descargar ruta para el reloj (.gpx)</button>
   <div id="dlmsg" class="small mute" hidden></div>
@@ -254,7 +283,6 @@ ol.steps{margin:0;padding-left:20px;font-size:13px;color:#C7D1CC;display:flex;fl
     </ol>
     <div class="small mute" style="margin-top:8px">Los puntos llegan con nombre, por ejemplo «P2 Gel 500ml». Si Connect no lo abre, súbelo desde la web de Garmin Connect: Entrenamiento › Recorridos › Importar.</div>
   </div>
-  <div class="warnbox">Esta versión de prueba aún no guarda la ruta para usarla sin señal. Eso llega en la versión instalable.</div>
 </section>
 </div>
 
@@ -286,7 +314,7 @@ function load(route){
   $('sub').textContent=R.created?'Ruta creada por ti · ⚪ sin verificar (nadie la ha corrido todavía)':R.example?'Ruta de ejemplo: tu GPX de la Alborada':'Ruta subida desde tu teléfono';
   $('stats').innerHTML=[['Distancia',fmtKm(R.dist)+' km'],['Desnivel +',fmtInt(up)+' m'],['Desnivel −',fmtInt(dn)+' m'],['Alt. máx',fmtInt(mx)+' m']].map(s=>`<div class="stat"><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
   $('alts').textContent=fmtInt(mn)+' – '+fmtInt(mx)+' m';
-  drawMap();drawProf();plan();osmBoxRender();osmScan(R);
+  drawMap();drawProf();plan();osmBoxRender();osmScan(R);ownRender();
 }
 
 function autoPoints(P){
@@ -601,6 +629,74 @@ function elev(x,y){return elevA(A,x,y)}
 function inv(x,y){const n=2**A.Z*256,gx=x+A.ox+A.X0*256,gy=y+A.oy+A.Y0*256;return[Math.atan(Math.sinh(Math.PI*(1-2*gy/n)))*180/Math.PI,gx/n*360-180]}
 function hvm(a,b){const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742000*Math.asin(Math.sqrt(x))}
 function nearest(x,y,max){let best=-1,bd=max;for(let i=0;i<NN;i++){const d=Math.hypot(NX[2*i]-x,NX[2*i+1]-y);if(d<bd){bd=d;best=i}}return best}
+/* ---------- Trayectos: guardados en el celular + públicos en la base de datos ---------- */
+const SB='https://fgfukvwyiuzmbhpvnhbi.supabase.co',SBK='sb_publishable_md-ryGCzKasn6UnIseYv5g_tawkWjqO';
+const TIPOS={trail:'Trail running',senderismo:'Senderismo'};
+const COLS='id,creado,nombre,tipo,autor_nombre,autor_apellido,lugar,distancia_m,subida_m,bajada_m,puntos,copia_de';
+const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+async function sb(path,opt={}){const r=await fetch(SB+path,{...opt,headers:{apikey:SBK,'Content-Type':'application/json',...(opt.headers||{})}});const tx=await r.text();if(!r.ok){let m=tx;try{m=JSON.parse(tx).message||tx}catch(e){}throw new Error(m)}return tx?JSON.parse(tx):null}
+let MINE=LS.get('luc_mis',[]);const saveMine=()=>LS.set('luc_mis',MINE);
+const autor=()=>LS.get('luc_autor',{n:'',a:''});
+function ptsFromLL(ll){let d=0;return ll.map((q,i)=>{if(i)d+=LLD(ll[i-1],q);return[Math.round(d),0,0,+q[2]||0,q[0],q[1],0]})}
+function upDown(ll){let up=0,dn=0;for(let i=1;i<ll.length;i++){const z=(ll[i][2]||0)-(ll[i-1][2]||0);if(Math.abs(z)<200){if(z>0)up+=z;else dn-=z}}return[Math.round(up),Math.round(dn)]}
+function rFromMine(t){return{name:t.nombre,pts:ptsFromLL(t.ll),created:t.origen!=='gpx',realTime:0,mine:t,tipo:t.tipo}}
+function trimEnds(ll){const cum=[0];for(let i=1;i<ll.length;i++)cum.push(cum[i-1]+LLD(ll[i-1],ll[i]));const T=cum[cum.length-1],cut=Math.min(200,T*0.15);
+  let a=0,b=ll.length-1;while(a<b&&cum[a]<cut)a++;while(b>a&&T-cum[b]<cut)b--;return ll.slice(a,b+1)}
+async function publicar(t){if(!t.llave)t.llave=b64u(crypto.getRandomValues(new Uint8Array(32)));saveMine();
+  const pub=(t.origen==='copia'?t.ll:trimEnds(t.ll)).map(q=>[+q[0].toFixed(6),+q[1].toFixed(6),Math.round(q[2]||0)]);
+  let s=90,n=-90,w=180,e=-180;pub.forEach(q=>{s=Math.min(s,q[0]);n=Math.max(n,q[0]);w=Math.min(w,q[1]);e=Math.max(e,q[1])});
+  const p={nombre:t.nombre,tipo:t.tipo,autor_nombre:t.autor.n,autor_apellido:t.autor.a,lugar:t.lugar||'',distancia_m:Math.round(t.d),subida_m:t.up||0,bajada_m:t.dn||0,min_lat:s,min_lon:w,max_lat:n,max_lon:e,puntos:pub,copia_de:t.copia_de||''};
+  if(t.id){const ok=await sb('/rest/v1/rpc/cambiar_trayecto',{method:'POST',body:JSON.stringify({tid:t.id,llave:t.llave,p})});if(!ok)throw new Error('no se pudo cambiar')}
+  else t.id=await sb('/rest/v1/rpc/crear_trayecto',{method:'POST',body:JSON.stringify({p,llave:t.llave})});
+  t.pub=true;saveMine();return t.id}
+async function publicarPendientes(){for(const t of MINE)if(!t.id&&!t.privado){try{await publicar(t)}catch(e){}}if(!$('trayMode').hidden)renderList()}
+function nuevoMio(o){const ll=o.ll,[up,dn]=upDown(ll);let d=0;for(let i=1;i<ll.length;i++)d+=LLD(ll[i-1],ll[i]);
+  const t={lid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),creado:new Date().toISOString(),id:null,llave:null,pub:false,d,up,dn,...o};MINE.unshift(t);saveMine();return t}
+async function guardarYPublicar(t,msgEl){if(msgEl){msgEl.hidden=false;msgEl.textContent='Publicando…'}
+  try{await publicar(t);if(msgEl)msgEl.textContent='Guardado en Mis trayectos y publicado ✓'}catch(e){if(msgEl)msgEl.textContent='Guardado en tu celular. Se publica solo cuando tengas señal.'}
+  if(R&&R.mine===t)ownRender()}
+/* Lista "Mis trayectos" */
+function renderList(){const ex=`<button class="ritem" data-ex="1"><span><b>${esc(DEMO.name)}</b><br><span class="mute small">Ejemplo · tu GPX de la Alborada</span></span>${CHEV}</button>`;
+  const ses=MY.slice(1).map((m,i)=>`<button class="ritem" data-s="${i+1}"><span><b>${esc(m.name)}</b><br><span class="mute small">${esc(m.tag)} · sin guardar</span></span>${CHEV}</button>`).join('');
+  $('rlist').innerHTML=MINE.map((t,i)=>`<button class="ritem" data-m="${i}"><span><b>${esc(t.nombre)}</b><br><span class="mute small">${esc(TIPOS[t.tipo]||'')} · ${fmtKm(t.d)} km · ${t.pub?'público ✓':'falta publicar'}${t.origen==='copia'?' · copia':''}</span></span>${CHEV}</button>`).join('')+ses+ex;
+  $('rlist').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.ex){load(MY[0].r())}else if(b.dataset.s){load(MY[+b.dataset.s].r())}else{const t=MINE[+b.dataset.m];load(rFromMine(t))}setMode('V')})}
+const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+/* Buscar trayectos públicos */
+let sTipo='';
+async function buscar(){const q=$('sq').value.trim(),box=$('srch');box.innerHTML='<div class="small mute">Buscando…</div>';
+  let qs='/rest/v1/trayectos?select=id,nombre,tipo,autor_nombre,autor_apellido,lugar,distancia_m,subida_m,creado&order=creado.desc&limit=40';
+  const words=q.replace(/[,()*:."']/g,' ').split(/\s+/).filter(w=>w.length>1).slice(0,4);
+  if(words.length)qs+='&and=('+words.map(w=>{const x=encodeURIComponent(w);return`or(nombre.ilike.*${x}*,autor_nombre.ilike.*${x}*,autor_apellido.ilike.*${x}*,lugar.ilike.*${x}*)`}).join(',')+')';
+  if(sTipo)qs+='&tipo=eq.'+sTipo;
+  try{const rows=await sb(qs);if(!rows.length){box.innerHTML='<div class="small mute">No encontré trayectos con esa búsqueda.</div>';return}
+    box.innerHTML=rows.map((r,i)=>`<button class="ritem" data-i="${i}"><span><b>${esc(r.nombre)}</b><br><span class="mute small">${esc(r.autor_nombre)} ${esc(r.autor_apellido)} · ${esc(TIPOS[r.tipo]||r.tipo)} · ${fmtKm(r.distancia_m)} km · +${fmtInt(r.subida_m)} m</span></span>${CHEV}</button>`).join('');
+    box.querySelectorAll('button').forEach(b=>b.onclick=()=>abrirPublico(rows[+b.dataset.i].id))}
+  catch(e){box.innerHTML='<div class="small mute">No pude buscar. Revisa que tengas señal.</div>'}}
+async function abrirPublico(id){const m=MINE.find(t=>t.id===id);if(m){load(rFromMine(m));setMode('V');return}
+  try{const[row]=await sb(`/rest/v1/trayectos?id=eq.${id}&select=${COLS}`);if(!row)throw 0;
+    load({name:row.nombre,pts:ptsFromLL(row.puntos),created:true,realTime:0,foreign:row,tipo:row.tipo});setMode('V')}catch(e){$('srch').insertAdjacentHTML('afterbegin','<div class="small mute">No pude abrir ese trayecto.</div>')}}
+/* Cuadro de la ficha: de quién es, guardar, copiar, borrar */
+function autorFields(pre){const a=autor();return `<div class="row2"><label class="f">Tu nombre<input id="${pre}N" type="text" autocomplete="given-name" value="${esc(a.n)}"></label><label class="f">Tu apellido<input id="${pre}A" type="text" autocomplete="family-name" value="${esc(a.a)}"></label></div>`}
+function leerAutor(pre){const n=$(pre+'N').value.trim(),a=$(pre+'A').value.trim();if(n.length<2||a.length<2)return null;LS.set('luc_autor',{n,a});return{n,a}}
+function ownRender(){const box=$('ownBox');const f=R.foreign,t=R.mine;document.querySelectorAll('.own').forEach(s=>s.hidden=!!f);
+  if(R.example){box.hidden=true;return}box.hidden=false;let h='';
+  if(f){h=`<div style="font-weight:600">Trayecto de ${esc(f.autor_nombre)} ${esc(f.autor_apellido)}</div><div class="small mute">${esc(TIPOS[f.tipo]||'')} · público. Para planearlo y llevarlo al reloj, crea tu propia copia; el original no cambia.</div>${autorFields('cp')}<button class="cta" id="cpBtn" type="button">Crear una copia para mí</button><div class="small" id="ownMsg" hidden></div>`}
+  else if(t){h=`<div style="font-weight:600">${esc(TIPOS[t.tipo]||'')} · tuyo</div><div class="small mute">De ${esc(t.autor.n)} ${esc(t.autor.a)} · ${t.pub?(t.origen==='copia'?'Público ✓':'Público ✓ (sin los primeros y últimos 200 m, para cuidar tu privacidad)'):'Guardado en tu celular; falta publicarlo.'}</div>
+      ${t.pub?'':'<button class="ghost" id="pubBtn" type="button">Publicar ahora</button>'}<button class="ghost" id="delBtn" type="button" style="color:#F2B3A8">Borrar trayecto</button><div class="small" id="ownMsg" hidden></div>`}
+  else{h=`<div style="font-weight:600">Guardar en Mis trayectos</div><div class="small mute">Queda guardado en tu celular y público para que otros lo encuentren.</div>
+      <div class="seg2" role="radiogroup" aria-label="Tipo">${Object.entries(TIPOS).map(([k,v])=>`<button type="button" class="segb" data-t="${k}" aria-pressed="${k==='trail'}">${v}</button>`).join('')}</div>
+      <label class="f">Nombre del trayecto<input id="gsName" type="text" value="${esc(R.name||'')}"></label>${autorFields('gs')}<button class="cta" id="gsBtn" type="button">Guardar trayecto</button><div class="small" id="ownMsg" hidden></div>`}
+  box.innerHTML=h;const say=s=>{const m=$('ownMsg');m.hidden=false;m.textContent=s};
+  box.querySelectorAll('.segb').forEach(b=>b.onclick=()=>box.querySelectorAll('.segb').forEach(x=>x.setAttribute('aria-pressed',x===b)));
+  const gs=$('gsBtn');if(gs)gs.onclick=()=>{const a=leerAutor('gs');if(!a){say('Escribe tu nombre y tu apellido (son obligatorios).');return}
+    const tipo=(box.querySelector('.segb[aria-pressed=true]')||{}).dataset?.t||'trail';const nm=$('gsName').value.trim()||R.name||'Mi trayecto';
+    const t=nuevoMio({origen:'gpx',nombre:nm,tipo,autor:a,ll:R.pts.map(p=>[p[4],p[5],p[3]])});R.mine=t;R.name=nm;$('name').textContent=nm;ownRender();guardarYPublicar(t,$('ownMsg'))};
+  const cp=$('cpBtn');if(cp)cp.onclick=()=>{const a=leerAutor('cp');if(!a){say('Escribe tu nombre y tu apellido (son obligatorios).');return}
+    const t=nuevoMio({origen:'copia',copia_de:f.id,nombre:f.nombre,tipo:f.tipo,autor:a,ll:f.puntos.map(q=>[q[0],q[1],q[2]||0])});load(rFromMine(t));window.scrollTo({top:0});guardarYPublicar(t,$('ownMsg'))};
+  const pb=$('pubBtn');if(pb)pb.onclick=()=>guardarYPublicar(t,$('ownMsg'));
+  const db=$('delBtn');if(db)db.onclick=async()=>{if(db.dataset.sure!=='1'){db.dataset.sure='1';db.textContent='Toca otra vez para borrarlo de verdad';return}
+    say('Borrando…');try{if(t.id&&t.llave)await sb('/rest/v1/rpc/borrar_trayecto',{method:'POST',body:JSON.stringify({tid:t.id,llave:t.llave})});MINE=MINE.filter(x=>x!==t);saveMine();setMode('T')}catch(e){say('No pude borrarlo de la lista pública (¿sin señal?). Inténtalo otra vez.')}}}
+
 /* ---------- Caminos nuevos → OpenStreetMap (revisados por una persona) ---------- */
 const OSM_ID='HjURECRqNamUpv2tFIETzMzynnEVflOQSWxrCx6pUb8',OSM_WWW='https://www.openstreetmap.org',OSM_API='https://api.openstreetmap.org/api/0.6',REDIR='https://luciernaga-trail.github.io/';
 const xesc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
@@ -634,7 +730,7 @@ async function detectNew(r){
   /* ida y vuelta por el mismo tramo: quedarse con uno solo */
   const out=[];items.forEach(it=>{const dup=out.some(o=>{const L=[o.aLL,...o.pts,o.bLL].filter(Boolean);let c=0;it.pts.forEach(p=>{let d=1e9;for(let q=1;q<L.length;q++){const A=L[q-1],B=L[q];const kx=Math.cos(p[0]*Math.PI/180)*111320,ky=110540;const ax=(A[1]-p[1])*kx,ay=(A[0]-p[0])*ky,bx=(B[1]-p[1])*kx,by=(B[0]-p[0])*ky,dx=bx-ax,dy=by-ay,LL=dx*dx+dy*dy;let tt=LL?-(ax*dx+ay*dy)/LL:0;tt=Math.max(0,Math.min(1,tt));d=Math.min(d,Math.hypot(ax+tt*dx,ay+tt*dy))}if(d<15)c++});return c>=it.pts.length*0.7});if(!dup)out.push(it)});
   return out}
-function osmBoxRender(){const box=$('osmBox');if(!R||R.created){box.hidden=true;return}box.hidden=false;const st=R.newTr;
+function osmBoxRender(){const box=$('osmBox');if(!R||R.created||R.foreign){box.hidden=true;return}box.hidden=false;const st=R.newTr;
   const logged=!!localStorage.getItem('luc_osm_token');let h=`<div style="font-weight:600">Caminos nuevos para OpenStreetMap</div>`;
   if(st===undefined||st==='busy')h+=`<div class="small mute">Buscando tramos de tu recorrido que no estén en el mapa…</div>`;
   else if(st==='err')h+=`<div class="small mute">No pude revisar el mapa ahora (¿sin señal?).</div><button class="ghost" id="osmRetry" type="button">Intentar otra vez</button>`;
@@ -792,11 +888,18 @@ async function elevLL(list){const need=list.map(([la,lo])=>gpxPx(la,lo,14));
   const tiles=await Promise.all(need.map(p=>etile(Math.floor(p[0]/256),Math.floor(p[1]/256))));
   return need.map((p,i)=>{const d=tiles[i];if(!d)return 0;const px=Math.min(255,Math.floor(p[0]%256)),py=Math.min(255,Math.floor(p[1]%256)),q=4*(py*256+px);return d[q]*256+d[q+1]+d[q+2]/256-32768})}
 let busy=0;
+const BRP={trail:'hiking-mountain',senderismo:'hiking-mountain'};
+async function brouter(a,b){const u=`https://brouter.de/brouter?lonlats=${a[1].toFixed(6)},${a[0].toFixed(6)}|${b[1].toFixed(6)},${b[0].toFixed(6)}&profile=${BRP[ctype]||'hiking-mountain'}&alternativeidx=0&format=geojson`;
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),15000);
+  try{const r=await fetch(u,{signal:ctl.signal});if(!r.ok)throw new Error('brouter');const js=await r.json();const c=js.features[0].geometry.coordinates;if(c.length<2)throw new Error('vacío');return c.map(q=>[q[1],q[0]])}finally{clearTimeout(tm)}}
 function addPointLL(la,lo){const a=[la,lo];
-  if(anchors.length){const pa=anchors[anchors.length-1];let seg=null;
-    if(snapOn){if(gmap.getZoom()<13)$('chint').textContent='Acércate más al mapa para que la línea se pegue a los senderos.';else seg=routeLL(pa,a)}
-    if(seg){seg[0]=pa.slice();seg[seg.length-1]=a.slice()}else seg=[pa.slice(),a.slice()];segs.push(seg)}
-  anchors.push(a);updCreate()}
+  if(!anchors.length){anchors.push(a);updCreate();return}
+  const pa=anchors[anchors.length-1],seg=[pa.slice(),a.slice()];segs.push(seg);anchors.push(a);
+  if(!snapOn){updCreate();return}
+  seg.pending=true;updCreate();$('chint').textContent='Buscando el camino por los senderos…';
+  brouter(pa,a).then(rt=>{seg.splice(0,seg.length,...rt);a[0]=rt[rt.length-1][0];a[1]=rt[rt.length-1][1]})
+    .catch(()=>{let loc=null;try{if(gmap.getZoom()>=13)loc=routeLL(pa,a)}catch(e){}if(loc){loc[0]=pa.slice();loc[loc.length-1]=a.slice();seg.splice(0,seg.length,...loc)}else seg.straight=true})
+    .finally(()=>{seg.pending=false;if(segs.includes(seg))updCreate()})}
 async function sampleLL(){const poly=[];if(anchors.length===1)poly.push(anchors[0]);segs.forEach((s,k)=>s.forEach((p,i)=>{if(k&&!i)return;poly.push(p)}));
   if(!poly.length)return[];const out=[[0,poly[0][0],poly[0][1]]];let d=0,nx=25;
   for(let i=1;i<poly.length;i++){const p0=poly[i-1],p1=poly[i],L=LLD(p0,p1);
@@ -807,7 +910,7 @@ async function sampleLL(){const poly=[];if(anchors.length===1)poly.push(anchors[
 async function updCreate(){const my=++busy;
   if(gmap&&gmap.getSource('rt')){const f=[];if(segs.length)f.push({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:segs.map(s=>s.map(p=>[p[1],p[0]]))}});
     anchors.forEach((p,i)=>f.push({type:'Feature',properties:{first:i===0},geometry:{type:'Point',coordinates:[p[1],p[0]]}}));gmap.getSource('rt').setData({type:'FeatureCollection',features:f})}
-  $('chint').textContent=!anchors.length?'Toca el punto de salida. Mueve el mapa con un dedo y acerca o aleja con dos.':anchors.length===1?'Ahora toca el siguiente punto del recorrido.':`${anchors.length} puntos. Sigue tocando para alargar la ruta.`;
+  $('chint').textContent=segs.some(s=>s.pending)?'Buscando el camino por los senderos…':!anchors.length?'Toca el punto de salida. Mueve el mapa con un dedo y acerca o aleja con dos.':anchors.length===1?'Ahora toca el siguiente punto del recorrido.':(segs.length&&segs[segs.length-1].straight?'No encontré un camino ahí: ese tramo va en línea recta. ':'')+`${anchors.length} puntos. Sigue tocando para alargar el trayecto.`;
   const pts=await sampleLL();if(my!==busy)return;cpts=pts;
   let up=0,dn=0;for(let i=1;i<cpts.length;i++){const z=cpts[i][3]-cpts[i-1][3];if(Math.abs(z)<200){if(z>0)up+=z;else dn-=z}}
   const L=cpts.length?cpts[cpts.length-1][0]:0;
@@ -821,16 +924,21 @@ function drawCProf(){const W=cprof.clientWidth,H=cprof.clientHeight;if(!W)return
 new ResizeObserver(drawCProf).observe(cprof);
 function topoBg(){const w=DEMO.w,h=DEMO.h;
   $('topoBg').innerHTML=`<svg viewBox="0 0 ${h} ${w}" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="tfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1412" stop-opacity=".1"/><stop offset=".55" stop-color="#0E1412" stop-opacity=".55"/><stop offset="1" stop-color="#0E1412" stop-opacity=".2"/></linearGradient></defs><g transform="translate(${h} 0) rotate(90)" fill="none" stroke-linejoin="round">${DEMO.contours.map(c=>{const k=c.e%100===0;return `<path d="${c.d}" stroke="${k?'#4C6556':'#2F3F38'}" stroke-width="${k?1.2:.8}" opacity="${k?.7:.55}"/>`}).join('')}</g><rect width="${h}" height="${w}" fill="url(#tfade)"/></svg>`}
-function setMode(m){$('topoBg').hidden=m!=='H';$('homeMode').hidden=m!=='H';$('viewMode').hidden=m!=='V';$('createMode').hidden=m!=='N';$('home').hidden=m==='H';$('upTop').hidden=m!=='V';
-  if(m==='N')openCreate();if(m==='V'){drawProf();if(vmap)setTimeout(()=>vmap.resize(),0)}if(m==='N')drawCProf();if(m==='H')renderList();window.scrollTo({top:0})}
-$('home').onclick=()=>setMode('H');$('goNew').onclick=()=>setMode('N');
+function setMode(m){$('topoBg').hidden=m!=='H';$('homeMode').hidden=m!=='H';$('trayMode').hidden=m!=='T';$('viewMode').hidden=m!=='V';$('createMode').hidden=m!=='N';$('home').hidden=m==='H';$('upTop').hidden=m!=='V';
+  if(m==='N'){$('typeStep').hidden=!!ctype;$('drawStep').hidden=!ctype;if(ctype)openCreate()}if(m==='V'){drawProf();if(vmap)setTimeout(()=>vmap.resize(),0)}if(m==='N')drawCProf();if(m==='T')renderList();if(m==='N'){const a=autor();if(!$('cfN').value)$('cfN').value=a.n;if(!$('cfA').value)$('cfA').value=a.a}window.scrollTo({top:0})}
+$('home').onclick=()=>setMode('H');$('goTray').onclick=()=>{setMode('T');publicarPendientes()};$('goNew').onclick=()=>{ctype='';setMode('N')};
+let ctype='';
+document.querySelectorAll('.tchoice').forEach(b=>b.onclick=()=>{ctype=b.dataset.t;$('ctype').textContent=TIPOS[ctype];$('typeStep').hidden=true;$('drawStep').hidden=false;openCreate();window.scrollTo({top:0})});
+$('ctypeChg').onclick=()=>{$('typeStep').hidden=false;$('drawStep').hidden=true};
+const tabT=w=>{$('tMine').setAttribute('aria-selected',w==='m');$('tAll').setAttribute('aria-selected',w==='a');$('mineBox').hidden=w!=='m';$('allBox').hidden=w!=='a';if(w==='a'&&!$('srch').innerHTML)buscar()};
+$('tMine').onclick=()=>tabT('m');$('tAll').onclick=()=>tabT('a');
+$('sform').onsubmit=e=>{e.preventDefault();buscar()};
+$('sTipos').querySelectorAll('.segb').forEach(b=>b.onclick=()=>{sTipo=b.dataset.t;$('sTipos').querySelectorAll('.segb').forEach(x=>x.setAttribute('aria-pressed',x===b));buscar()});
 const MY=[{name:DEMO.name,tag:'Ejemplo · tu GPX de la Alborada',r:()=>({example:true,prj:{Z:CR.Z,X0:CR.X0,Y0:CR.Y0,ox:CR.ox,oy:CR.oy},name:DEMO.name,pts:DEMO.pts,contours:DEMO.contours,w:DEMO.w,h:DEMO.h,realTime:DEMO.realTime,moving:DEMO.moving,stops:DEMO.stops,osm:DEMO.osm})}];
-function renderList(){$('rlist').innerHTML=MY.map((m,i)=>`<button class="ritem" data-i="${i}"><span><b>${esc(m.name)}</b><br><span class="mute small">${esc(m.tag)}</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('');
-  $('rlist').querySelectorAll('button').forEach(b=>b.onclick=()=>{load(MY[+b.dataset.i].r());setMode('V')})}
 function heroMap(){const w=DEMO.w,h=DEMO.h,P=DEMO.pts;const line=P.map((p,i)=>(i?'L':'M')+p[1]+' '+p[2]).join('');
   $('heroMap').innerHTML=`<svg viewBox="0 40 ${w} ${h-40}" role="img" aria-label="Mapa de montaña con una ruta iluminada">${baseLayers(DEMO.contours,DEMO.osm)}<path d="${line}" fill="none" stroke="#D8F36A" stroke-width="10" opacity=".18" stroke-linejoin="round"/><path d="${line}" fill="none" stroke="#D8F36A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
 $('file2').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=parseGPX(await f.text());MY.push({name:r.name,tag:'Subida desde tu teléfono',r:()=>r});addTrack(r);load(r);setMode('V');attachArea(r)}catch(err){alertMsg('No pude leer ese archivo. Revisa que sea un GPX con recorrido.')}};
-function alertMsg(s){const d=document.createElement('div');d.className='warnbox';d.textContent=s;$('homeMode').prepend(d);setTimeout(()=>d.remove(),5000)}
+function alertMsg(s){const d=document.createElement('div');d.className='warnbox';d.textContent=s;$('trayMode').prepend(d);setTimeout(()=>d.remove(),5000)}
 function addTrack(r){if(!r.pts||r.pts.length<2||r.created)return;COM.push({name:r.name,ll:r.pts.map(p=>[p[4],p[5]])});graph=null;if(gmap&&gmap.getSource('com'))gmap.getSource('com').setData(comGeo())}
 function openCreate(){initGL().then(()=>{gmap.resize()}).catch(()=>{})}
 $('zform').onsubmit=async e=>{e.preventDefault();const q=$('zq').value.trim();if(!q)return;const msg=$('zmsg');msg.hidden=false;msg.textContent='Buscando…';$('zres').innerHTML='';
@@ -842,12 +950,14 @@ $('zform').onsubmit=async e=>{e.preventDefault();const q=$('zq').value.trim();if
 $('snap').onclick=()=>{snapOn=!snapOn;$('snap').setAttribute('aria-pressed',snapOn);$('snapv').textContent=snapOn?'Sí':'No'};
 $('undo').onclick=()=>{if(!anchors.length)return;anchors.pop();if(segs.length>=anchors.length&&segs.length)segs.pop();updCreate()};
 $('clr').onclick=()=>{anchors=[];segs=[];updCreate()};
-$('csave').onclick=()=>{if(cpts.length<3||cpts[cpts.length-1][0]<200){$('chint').textContent='Dibuja al menos unos 200 m de ruta antes de guardar.';$('cmapgl').scrollIntoView({behavior:'smooth',block:'center'});return}
-  const nm=$('cname').value.trim()||'Mi ruta nueva';
-  const r={name:nm,pts:cpts.map(p=>p.slice()),created:true,realTime:0};MY.push({name:nm,tag:'Creada por ti · ⚪ sin verificar',r:()=>r});
-  load(r);anchors=[];segs=[];$('cname').value='';updCreate();setMode('V');attachArea(r)};
+$('csave').onclick=()=>{const say=s=>{$('cmsg').hidden=false;$('cmsg').textContent=s};
+  if(cpts.length<3||cpts[cpts.length-1][0]<200){say('Dibuja al menos unos 200 m de trayecto antes de guardar.');$('cmapgl').scrollIntoView({behavior:'smooth',block:'center'});return}
+  const a=leerAutor('cf');if(!a){say('Escribe tu nombre y tu apellido (son obligatorios).');return}
+  const nm=$('cname').value.trim();if(!nm){say('Ponle un nombre al trayecto.');$('cname').focus();return}
+  const t=nuevoMio({origen:'creado',nombre:nm,tipo:ctype||'trail',autor:a,ll:cpts.map(p=>[p[4],p[5],p[3]])});
+  load(rFromMine(t));anchors=[];segs=[];$('cname').value='';$('cmsg').hidden=true;updCreate();setMode('V');guardarYPublicar(t,$('ownMsg'))};
 
-load(MY[0].r());topoBg();setMode('H');osmReturn();
+load(MY[0].r());topoBg();setMode('H');osmReturn();setTimeout(publicarPendientes,1500);
 if('serviceWorker' in navigator&&/github\.io$|^localhost$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
