@@ -92,7 +92,7 @@ button{cursor:pointer}
   </div>
   <button class="choice main" id="goNew2"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><path d="M17 3h4v4"/></svg></span><span><b>Crear trayecto</b><span style="color:#2E3A1A">Dibújalo en el mapa, punto por punto</span></span></button>
   <button class="choice" id="goTray"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span><b>Trayectos</b><span class="mute">Tus rutas guardadas y buscar las de otros</span></span></button>
-  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v21</span>
+  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v22</span>
 </section>
 
 <style>
@@ -346,7 +346,7 @@ function parsePace(v,def){const m=String(v).trim().match(/^(\d{1,2})[:.,](\d{1,2
 function load(route){
   R=route; const P=R.pts; cfg.stops={}; cfg.cortes=[]; if(cfg.cal){Object.assign(cfg,cfg.prev);cfg.cal=null}
   let up=0,dn=0,mx=-1e9,mn=1e9;
-  for(let i=0;i<P.length;i++){const e=P[i][3];mx=Math.max(mx,e);mn=Math.min(mn,e);if(i){const d=e-P[i-1][3];if(d>0)up+=d;else dn-=d}}
+  for(let i=0;i<P.length;i++){const e=P[i][3];mx=Math.max(mx,e);mn=Math.min(mn,e)}[up,dn]=desnivel(P.map(p=>p[3]),R.created?5:0);
   R.dist=P[P.length-1][0];R.up=up;R.dn=dn;R.max=mx;R.min=mn;
   R.points=autoPoints(P);
   $('name').textContent=R.name||'Ruta sin nombre';
@@ -677,7 +677,8 @@ async function sb(path,opt={}){const r=await fetch(SB+path,{...opt,headers:{apik
 let MINE=LS.get('luc_mis',[]);const saveMine=()=>LS.set('luc_mis',MINE);
 const autor=()=>LS.get('luc_autor',{n:'',a:''});
 function ptsFromLL(ll){let d=0;return ll.map((q,i)=>{if(i)d+=LLD(ll[i-1],q);return[Math.round(d),0,0,+q[2]||0,q[0],q[1],0]})}
-function upDown(ll){let up=0,dn=0;for(let i=1;i<ll.length;i++){const z=(ll[i][2]||0)-(ll[i-1][2]||0);if(Math.abs(z)<200){if(z>0)up+=z;else dn-=z}}return[Math.round(up),Math.round(dn)]}
+function desnivel(E,thr=5){let up=0,dn=0,b=E[0];for(let i=1;i<E.length;i++){const v=E[i];if(v>b+thr){up+=v-b;b=v}else if(v<b-thr){dn+=b-v;b=v}}return[Math.round(up),Math.round(dn)]}
+function upDown(ll){return desnivel(ll.map(q=>+q[2]||0))}
 function rFromMine(t){return{name:t.nombre,pts:ptsFromLL(t.ll),created:t.origen!=='gpx',realTime:0,mine:t,tipo:t.tipo}}
 function trimEnds(ll){const cum=[0];for(let i=1;i<ll.length;i++)cum.push(cum[i-1]+LLD(ll[i-1],ll[i]));const T=cum[cum.length-1],cut=Math.min(200,T*0.15);
   let a=0,b=ll.length-1;while(a<b&&cum[a]<cut)a++;while(b>a&&T-cum[b]<cut)b--;return ll.slice(a,b+1)}
@@ -971,11 +972,15 @@ function routeLL(a,b){if(!graph)graph=buildGraph();const{N,adj,near}=graph;const
   if(!isFinite(dist[t])||dist[t]>3*LLD(N[s],N[t])+200)return null;
   const out=[];for(let u=t;u!==-1;u=prev[u])out.push(N[u].slice());return out.reverse()}
 /* Altura de cada punto: relieve abierto (Terrarium, zoom 14) */
-const ETILE=new Map();
-function etile(x,y){const key=x+'/'+y;if(!ETILE.has(key))ETILE.set(key,loadImg(`${TERR}14/${x}/${y}.png`).then(im=>{const c=document.createElement('canvas');c.width=c.height=256;const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);return cx.getImageData(0,0,256,256).data}).catch(()=>null));return ETILE.get(key)}
-async function elevLL(list){const need=list.map(([la,lo])=>gpxPx(la,lo,14));
-  const tiles=await Promise.all(need.map(p=>etile(Math.floor(p[0]/256),Math.floor(p[1]/256))));
-  return need.map((p,i)=>{const d=tiles[i];if(!d)return 0;const px=Math.min(255,Math.floor(p[0]%256)),py=Math.min(255,Math.floor(p[1]%256)),q=4*(py*256+px);return d[q]*256+d[q+1]+d[q+2]/256-32768})}
+const ETILE=new Map(),EZ=15;
+function etile(x,y){const key=x+'/'+y;if(!ETILE.has(key))ETILE.set(key,loadImg(`${TERR}${EZ}/${x}/${y}.png`).then(im=>{const c=document.createElement('canvas');c.width=c.height=256;const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);return cx.getImageData(0,0,256,256).data}).catch(()=>null));return ETILE.get(key)}
+async function elevLL(list){const px=list.map(([la,lo])=>{const p=gpxPx(la,lo,EZ);return[p[0]-.5,p[1]-.5]});
+  const keys=new Set();px.forEach(([fx,fy])=>{const x0=Math.floor(fx),y0=Math.floor(fy);for(const X of[x0,x0+1])for(const Y of[y0,y0+1])keys.add(Math.floor(X/256)+'/'+Math.floor(Y/256))});
+  const T={};await Promise.all([...keys].map(async k=>{const[x,y]=k.split('/').map(Number);T[k]=await etile(x,y)}));
+  const g=(X,Y)=>{const d=T[Math.floor(X/256)+'/'+Math.floor(Y/256)];if(!d)return null;const q=4*((((Y%256)+256)%256)*256+(((X%256)+256)%256));return d[q]*256+d[q+1]+d[q+2]/256-32768};
+  const raw=px.map(([fx,fy])=>{const x0=Math.floor(fx),y0=Math.floor(fy),dx=fx-x0,dy=fy-y0,a=g(x0,y0),b=g(x0+1,y0),c=g(x0,y0+1),d=g(x0+1,y0+1);if([a,b,c,d].some(v=>v===null))return 0;return a*(1-dx)*(1-dy)+b*dx*(1-dy)+c*(1-dx)*dy+d*dx*dy});
+  /* suavizado suave (±1 punto) para quitar el ruido del mapa de relieve */
+  return raw.map((v,i)=>{let s=0,n=0;for(let k=i-1;k<=i+1;k++)if(raw[k]!=null&&k>=0&&k<raw.length){s+=raw[k];n++}return s/n})}
 let busy=0;
 const BRP={trail:'shortest',senderismo:'shortest'};
 async function brouter(a,b){const u=`https://brouter.de/brouter?lonlats=${a[1].toFixed(6)},${a[0].toFixed(6)}|${b[1].toFixed(6)},${b[0].toFixed(6)}&profile=${BRP[ctype]||'hiking-mountain'}&alternativeidx=0&format=geojson`;
@@ -1009,7 +1014,7 @@ function updDraw(){if(!(gmap&&gmap.getSource('rt')))return;{const f=[];if(segs.l
 async function updCreate(){const my=++busy;updDraw();
   $('chint').textContent=segs.some(s=>s.pending)?'Buscando el camino por los senderos…':!anchors.length?'Toca el punto de salida. Mueve el mapa con un dedo y acerca o aleja con dos.':anchors.length===1?'Salida puesta. Toca el siguiente punto del recorrido.':(segs.length&&segs[segs.length-1].straight?'No encontré un camino ahí: ese tramo va en línea recta. ':'')+`${anchors.length} puntos. Sigue tocando para alargar el trayecto.`;
   const pts=await sampleLL();if(my!==busy)return;cpts=pts;
-  let up=0,dn=0;for(let i=1;i<cpts.length;i++){const z=cpts[i][3]-cpts[i-1][3];if(Math.abs(z)<200){if(z>0)up+=z;else dn-=z}}
+  const[up,dn]=desnivel(cpts.map(p=>p[3]));
   const L=cpts.length?cpts[cpts.length-1][0]:0;
   $('cstats').innerHTML=[['Distancia',fmtKm(L)+' km'],['Desnivel +',fmtInt(up)+' m'],['Desnivel −',fmtInt(dn)+' m']].map(s=>`<div class="stat"><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
   drawCProf()}
@@ -1017,7 +1022,7 @@ const cprof=$('cprof');
 function drawCProf(){const W=cprof.clientWidth,H=cprof.clientHeight;if(!W)return;if(cpts.length<2){cprof.innerHTML=`<div class="mute small" style="padding:20px 0;text-align:center">La altimetría aparece cuando pongas dos puntos</div>`;return}
   const L=cpts[cpts.length-1][0]||1;let lo=Infinity,hi=-Infinity;cpts.forEach(p=>{lo=Math.min(lo,p[3]);hi=Math.max(hi,p[3])});lo-=15;hi+=15;
   const x=d=>4+d/L*(W-8),y=e=>8+(1-(e-lo)/(hi-lo))*(H-26);const l=cpts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[3]).toFixed(1)).join('');
-  cprof.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Altimetría de la ruta que estás dibujando"><path d="${l} L${x(L)} ${H-18} L${x(0)} ${H-18}Z" fill="#1E2B25"/><path d="${l}" fill="none" stroke="#D8F36A" stroke-width="2"/><text x="4" y="${H-4}" fill="#6E7F78" font-size="11">${fmtInt(lo+15)} m</text><text x="${W-4}" y="${H-4}" text-anchor="end" fill="#6E7F78" font-size="11">${fmtKm(L)} km</text></svg>`}
+  cprof.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Altimetría de la ruta que estás dibujando"><path d="${l} L${x(L)} ${H-18} L${x(0)} ${H-18}Z" fill="#1E2B25"/><path d="${l}" fill="none" stroke="#D8F36A" stroke-width="2"/><text x="4" y="${H-4}" fill="#6E7F78" font-size="11">mín ${fmtInt(lo+15)} m · máx ${fmtInt(hi-15)} m</text><text x="${W-4}" y="${H-4}" text-anchor="end" fill="#6E7F78" font-size="11">${fmtKm(L)} km</text></svg>`}
 new ResizeObserver(drawCProf).observe(cprof);
 function topoBg(){const w=DEMO.w,h=DEMO.h;
   $('topoBg').innerHTML=`<svg viewBox="0 0 ${h} ${w}" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="tfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1412" stop-opacity=".1"/><stop offset=".55" stop-color="#0E1412" stop-opacity=".55"/><stop offset="1" stop-color="#0E1412" stop-opacity=".2"/></linearGradient></defs><g transform="translate(${h} 0) rotate(90)" fill="none" stroke-linejoin="round">${DEMO.contours.map(c=>{const k=c.e%100===0;return `<path d="${c.d}" stroke="${k?'#4C6556':'#2F3F38'}" stroke-width="${k?1.2:.8}" opacity="${k?.7:.55}"/>`}).join('')}</g><rect width="${h}" height="${w}" fill="url(#tfade)"/></svg>`}
