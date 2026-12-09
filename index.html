@@ -90,8 +90,9 @@ button{cursor:pointer}
   <div class="hero">
     <div class="cap"><h1 style="font-size:28px">Rutas de montaña, hechas por corredores y caminantes</h1><div class="mute small" style="margin-top:6px">Crea, planea y lleva tus rutas al reloj o al celular para usarlas sin conexión.</div></div>
   </div>
-  <button class="choice main" id="goTray"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><circle cx="20" cy="4" r="1.5"/></svg></span><span><b>Trayectos</b><span style="color:#2E3A1A">Crea, guarda y busca rutas</span></span></button>
-  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v13</span>
+  <button class="choice main" id="goNew2"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><path d="M17 3h4v4"/></svg></span><span><b>Crear trayecto</b><span style="color:#2E3A1A">Dibújalo en el mapa, punto por punto</span></span></button>
+  <button class="choice" id="goTray"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span><b>Trayectos</b><span class="mute">Tus rutas guardadas y buscar las de otros</span></span></button>
+  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v14</span>
 </section>
 
 <style>
@@ -926,7 +927,7 @@ function topoBg(){const w=DEMO.w,h=DEMO.h;
   $('topoBg').innerHTML=`<svg viewBox="0 0 ${h} ${w}" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="tfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1412" stop-opacity=".1"/><stop offset=".55" stop-color="#0E1412" stop-opacity=".55"/><stop offset="1" stop-color="#0E1412" stop-opacity=".2"/></linearGradient></defs><g transform="translate(${h} 0) rotate(90)" fill="none" stroke-linejoin="round">${DEMO.contours.map(c=>{const k=c.e%100===0;return `<path d="${c.d}" stroke="${k?'#4C6556':'#2F3F38'}" stroke-width="${k?1.2:.8}" opacity="${k?.7:.55}"/>`}).join('')}</g><rect width="${h}" height="${w}" fill="url(#tfade)"/></svg>`}
 function setMode(m){$('topoBg').hidden=m!=='H';$('homeMode').hidden=m!=='H';$('trayMode').hidden=m!=='T';$('viewMode').hidden=m!=='V';$('createMode').hidden=m!=='N';$('home').hidden=m==='H';$('upTop').hidden=m!=='V';
   if(m==='N'){$('typeStep').hidden=!!ctype;$('drawStep').hidden=!ctype;if(ctype)openCreate()}if(m==='V'){drawProf();if(vmap)setTimeout(()=>vmap.resize(),0)}if(m==='N')drawCProf();if(m==='T')renderList();if(m==='N'){const a=autor();if(!$('cfN').value)$('cfN').value=a.n;if(!$('cfA').value)$('cfA').value=a.a}window.scrollTo({top:0})}
-$('home').onclick=()=>setMode('H');$('goTray').onclick=()=>{setMode('T');publicarPendientes()};$('goNew').onclick=()=>{ctype='';setMode('N')};
+$('home').onclick=()=>setMode('H');$('goTray').onclick=()=>{setMode('T');publicarPendientes()};$('goNew').onclick=()=>{ctype='';setMode('N')};$('goNew2').onclick=()=>{ctype='';setMode('N')};
 let ctype='';
 document.querySelectorAll('.tchoice').forEach(b=>b.onclick=()=>{ctype=b.dataset.t;$('ctype').textContent=TIPOS[ctype];$('typeStep').hidden=true;$('drawStep').hidden=false;openCreate();window.scrollTo({top:0})});
 $('ctypeChg').onclick=()=>{$('typeStep').hidden=false;$('drawStep').hidden=true};
