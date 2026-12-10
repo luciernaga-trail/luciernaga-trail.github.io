@@ -101,7 +101,7 @@ button{cursor:pointer}
   </div>
   <button class="choice main" id="goNew2"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><path d="M17 3h4v4"/></svg></span><span><b>Crear trayecto</b><span style="color:#2E3A1A">Dibújalo en el mapa, punto por punto</span></span></button>
   <button class="choice" id="goTray"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span><b>Trayectos</b><span class="mute">Tus rutas guardadas y buscar las de otros</span></span></button>
-  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v30</span>
+  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v31</span>
 </section>
 
 <style>
@@ -796,9 +796,15 @@ async function detectNew(r){
   const items=[];let i=0;
   while(i<src.length){if(!off[i]){i++;continue}let j=i;while(j+1<src.length&&off[j+1])j++;
     const a=Math.max(0,i-1),b=Math.min(src.length-1,j+1);let len=0;for(let q=a+1;q<=b;q++)len+=LLD(src[q-1],src[q]);
-    if(len>=80){let pts=dpSimplify(src.slice(a,b+1),3);const na=nearNode(pts[0][0],pts[0][1],15),nb=nearNode(pts[pts.length-1][0],pts[pts.length-1][1],15);
-      if(na)pts=pts.slice(1);if(nb)pts=pts.slice(0,-1);
-      if(pts.length>=2)items.push({pts,a:na,b:nb,aLL:na?N.get(na):null,bLL:nb?N.get(nb):null,len:Math.round(len),kind:'path',ok:false,sent:null})}
+    let run=src.slice(a,b+1),spur=false;
+    /* ida y vuelta dentro del mismo tramo (camino sin salida): dejar solo la ida */
+    if(run.length>4){let f=0,fd=0;run.forEach((q,k)=>{const d=LLD(run[0],q);if(d>fd){fd=d;f=k}});
+      if(fd>40&&LLD(run[0],run[run.length-1])<fd*0.35){const ida=run.slice(0,f+1),vu=run.slice(f+1);
+        const dl=(q,L)=>{let m=1e9;for(let k=1;k<L.length;k++){const A=L[k-1],B=L[k],kx=Math.cos(q[0]*Math.PI/180)*111320,ax=(A[1]-q[1])*kx,ay=(A[0]-q[0])*110540,bx=(B[1]-q[1])*kx,by=(B[0]-q[0])*110540,dx=bx-ax,dy=by-ay,LL=dx*dx+dy*dy;let tt=LL?-(ax*dx+ay*dy)/LL:0;tt=Math.max(0,Math.min(1,tt));m=Math.min(m,Math.hypot(ax+tt*dx,ay+tt*dy))}return m};
+        const cerca=vu.filter(q=>dl(q,ida)<20).length;if(vu.length&&cerca/vu.length>=0.8){run=ida;spur=true;len=0;for(let q=1;q<run.length;q++)len+=LLD(run[q-1],run[q])}}}
+    if(len>=80){let pts=dpSimplify(run,3);const na=nearNode(pts[0][0],pts[0][1],15),nb=spur?null:nearNode(pts[pts.length-1][0],pts[pts.length-1][1],15);
+      if(na)pts=pts.slice(1);if(nb&&nb!==na)pts=pts.slice(0,-1);
+      if(pts.length>=2)items.push({pts,a:na,b:nb&&nb!==na?nb:null,aLL:na?N.get(na):null,bLL:nb&&nb!==na?N.get(nb):null,len:Math.round(len),kind:'path',ok:false,sent:null})}
     i=j+1}
   /* ida y vuelta por el mismo tramo: quedarse con uno solo */
   const out=[];items.forEach(it=>{const dup=out.some(o=>{const L=[o.aLL,...o.pts,o.bLL].filter(Boolean);let c=0;it.pts.forEach(p=>{let d=1e9;for(let q=1;q<L.length;q++){const A=L[q-1],B=L[q];const kx=Math.cos(p[0]*Math.PI/180)*111320,ky=110540;const ax=(A[1]-p[1])*kx,ay=(A[0]-p[0])*ky,bx=(B[1]-p[1])*kx,by=(B[0]-p[0])*ky,dx=bx-ax,dy=by-ay,LL=dx*dx+dy*dy;let tt=LL?-(ax*dx+ay*dy)/LL:0;tt=Math.max(0,Math.min(1,tt));d=Math.min(d,Math.hypot(ax+tt*dx,ay+tt*dy))}if(d<15)c++});return c>=it.pts.length*0.7});if(!dup)out.push(it)});
