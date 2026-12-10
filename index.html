@@ -101,7 +101,7 @@ button{cursor:pointer}
   </div>
   <button class="choice main" id="goNew2"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><path d="M17 3h4v4"/></svg></span><span><b>Crear trayecto</b><span style="color:#2E3A1A">Dibújalo en el mapa, punto por punto</span></span></button>
   <button class="choice" id="goTray"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span><b>Trayectos</b><span class="mute">Tus rutas guardadas y buscar las de otros</span></span></button>
-  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v23</span>
+  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v24</span>
 </section>
 
 <style>
@@ -182,6 +182,7 @@ button{cursor:pointer}
     <div class="fsTop">
       <button class="fbtn" id="fsExit" type="button" aria-label="Salir del mapa">✕</button>
       <button class="fchip" id="ctypeChg" type="button"><span id="ctype">Trail running</span> ▾</button>
+      <button class="fchip" id="unitChg" type="button" aria-label="Cambiar unidad de distancia">km</button>
       <button class="fbtn" id="fsFind" type="button" aria-label="Buscar un lugar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
     </div>
     <div class="fsPanel" id="findPanel" hidden>
@@ -857,6 +858,19 @@ async function osmSend(){const items=R.newTr.filter(t=>t.ok&&!t.sent);if(!items.
 const ML='https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/',MC='https://cdn.jsdelivr.net/npm/maplibre-contour@0.2.0/dist/index.min.js';
 let gmap=null,gReady=null,graph=null;
 function loadScript(u){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>ko(new Error('lib'));document.head.appendChild(s)})}
+let unidad=(()=>{try{return localStorage.getItem('luc_unid')==='mi'?'mi':'km'}catch(e){return 'km'}})();
+const UM=()=>unidad==='mi'?1609.344:1000;
+const fmtDist=m=>(m/UM()).toLocaleString('es-CO',{maximumFractionDigits:1,minimumFractionDigits:1})+' '+unidad;
+let ultLinea=[];
+/* Marcadores cada 1 km (o 1 mi) sobre la ruta, solo con Senderos activo */
+function marcas(line){ultLinea=line;if(!(gmap&&gmap.getSource('kmk')))return;const fs=[];
+  if(snapOn&&line.length>1){const U=UM();const tot=(()=>{let s=0;for(let i=1;i<line.length;i++)s+=LLD([line[i-1][1],line[i-1][0]],[line[i][1],line[i][0]]);return s})();
+    const paso=tot/U>60?10:tot/U>25?5:1;let acc=0,next=U*paso;
+    for(let i=1;i<line.length;i++){const a=[line[i-1][1],line[i-1][0]],b=[line[i][1],line[i][0]],d=LLD(a,b);
+      while(d>0&&acc+d>=next){const f=(next-acc)/d;fs.push({type:'Feature',properties:{n:String(Math.round(next/U))},geometry:{type:'Point',coordinates:[a[1]+(b[1]-a[1])*f,a[0]+(b[0]-a[0])*f]}});next+=U*paso}
+      acc+=d}}
+  gmap.getSource('kmk').setData({type:'FeatureCollection',features:fs})}
+function ponUnidad(u){unidad=u;try{localStorage.setItem('luc_unid',u)}catch(e){}const b=document.getElementById('unitChg');if(b)b.textContent=u;marcas(ultLinea);if(typeof updCreate==='function'&&anchors.length)updCreate()}
 const LLD=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
 function glStyle(dem){
   const F=['Noto Sans Regular'];
@@ -941,6 +955,9 @@ async function initGL(){if(gReady)return gReady;gReady=(async()=>{
     const up=()=>{gmap.off('mousemove',mv);gmap.off('touchmove',mv);gmap.dragPan.enable();justDragged=Date.now();
       if(moved)moveAnchor(dragI,anchors[dragI].slice());else{selI=dragI;updDraw()}editBar();dragI=-1};
     gmap.on('mousemove',mv);gmap.on('touchmove',mv);gmap.once('mouseup',up);gmap.once('touchend',up)};
+  gmap.addSource('kmk',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  gmap.addLayer({id:'kmc',type:'circle',source:'kmk',paint:{'circle-radius':['interpolate',['linear'],['zoom'],11,6,15,10],'circle-color':'#0E1412','circle-stroke-color':'#FFFFFF','circle-stroke-width':1.6}},'rtpts');
+  gmap.addLayer({id:'kml',type:'symbol',source:'kmk',layout:{'text-field':['get','n'],'text-font':['Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],11,9,15,12],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#FFFFFF'}},'rtpts');
   gmap.on('mousedown','rtpts',onDown);gmap.on('touchstart','rtpts',onDown);
   gmap.on('mouseenter','rtpts',()=>{if(editMode)gmap.getCanvas().style.cursor='grab'});gmap.on('mouseleave','rtpts',()=>{gmap.getCanvas().style.cursor=''});
   gmap.on('click',e=>{const p=gmap.getContainer().querySelector('.estPanel');if(p){p.remove();return}
@@ -1019,19 +1036,19 @@ async function sampleLL(){const poly=[];if(anchors.length===1)poly.push(anchors[
   const E=await elevLL(out.map(o=>[o[1],o[2]]));
   return out.map((o,i)=>[Math.round(o[0]),0,0,E[i],o[1],o[2],0])}
 function updDraw(){if(!(gmap&&gmap.getSource('rt')))return;{const f=[];if(segs.length){const line=[];segs.forEach(s=>s.forEach(p=>{const l=line[line.length-1];if(!l||l[0]!==p[1]||l[1]!==p[0])line.push([p[1],p[0]])}));if(line.length>1)f.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:line}})}
-    anchors.forEach((p,i)=>f.push({type:'Feature',properties:{first:i===0,i,sel:i===selI,ed:editMode},geometry:{type:'Point',coordinates:[p[1],p[0]]}}));gmap.getSource('rt').setData({type:'FeatureCollection',features:f})}}
+    anchors.forEach((p,i)=>f.push({type:'Feature',properties:{first:i===0,i,sel:i===selI,ed:editMode},geometry:{type:'Point',coordinates:[p[1],p[0]]}}));gmap.getSource('rt').setData({type:'FeatureCollection',features:f});marcas(f[0]&&f[0].geometry.type==='LineString'?f[0].geometry.coordinates:[])}}
 async function updCreate(){const my=++busy;updDraw();
   $('chint').textContent=segs.some(s=>s.pending)?'Buscando el camino por los senderos…':!anchors.length?'Toca el punto de salida. Mueve el mapa con un dedo y acerca o aleja con dos.':anchors.length===1?'Salida puesta. Toca el siguiente punto del recorrido.':(segs.length&&segs[segs.length-1].straight?'No encontré un camino ahí: ese tramo va en línea recta. ':'')+`${anchors.length} puntos. Sigue tocando para alargar el trayecto.`;
   const pts=await sampleLL();if(my!==busy)return;cpts=pts;
   const[up,dn]=desnivel(cpts.map(p=>p[3]));
   const L=cpts.length?cpts[cpts.length-1][0]:0;
-  $('cstats').innerHTML=[['Distancia',fmtKm(L)+' km'],['Desnivel +',fmtInt(up)+' m'],['Desnivel −',fmtInt(dn)+' m']].map(s=>`<div class="stat"><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
+  $('cstats').innerHTML=[['Distancia',fmtDist(L)],['Desnivel +',fmtInt(up)+' m'],['Desnivel −',fmtInt(dn)+' m']].map(s=>`<div class="stat"><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
   drawCProf()}
 const cprof=$('cprof');
 function drawCProf(){const W=cprof.clientWidth,H=cprof.clientHeight;if(!W)return;if(cpts.length<2){cprof.innerHTML=`<div class="mute small" style="padding:20px 0;text-align:center">La altimetría aparece cuando pongas dos puntos</div>`;return}
   const L=cpts[cpts.length-1][0]||1;let lo=Infinity,hi=-Infinity;cpts.forEach(p=>{lo=Math.min(lo,p[3]);hi=Math.max(hi,p[3])});lo-=15;hi+=15;
   const x=d=>4+d/L*(W-8),y=e=>8+(1-(e-lo)/(hi-lo))*(H-26);const l=cpts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[3]).toFixed(1)).join('');
-  cprof.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Altimetría de la ruta que estás dibujando"><path d="${l} L${x(L)} ${H-18} L${x(0)} ${H-18}Z" fill="#1E2B25"/><path d="${l}" fill="none" stroke="#D8F36A" stroke-width="2"/><text x="4" y="${H-4}" fill="#6E7F78" font-size="11">mín ${fmtInt(lo+15)} m · máx ${fmtInt(hi-15)} m</text><text x="${W-4}" y="${H-4}" text-anchor="end" fill="#6E7F78" font-size="11">${fmtKm(L)} km</text></svg>`}
+  cprof.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Altimetría de la ruta que estás dibujando"><path d="${l} L${x(L)} ${H-18} L${x(0)} ${H-18}Z" fill="#1E2B25"/><path d="${l}" fill="none" stroke="#D8F36A" stroke-width="2"/><text x="4" y="${H-4}" fill="#6E7F78" font-size="11">mín ${fmtInt(lo+15)} m · máx ${fmtInt(hi-15)} m</text><text x="${W-4}" y="${H-4}" text-anchor="end" fill="#6E7F78" font-size="11">${fmtDist(L)}</text></svg>`}
 new ResizeObserver(drawCProf).observe(cprof);
 function topoBg(){const w=DEMO.w,h=DEMO.h;
   $('topoBg').innerHTML=`<svg viewBox="0 0 ${h} ${w}" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="tfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1412" stop-opacity=".1"/><stop offset=".55" stop-color="#0E1412" stop-opacity=".55"/><stop offset="1" stop-color="#0E1412" stop-opacity=".2"/></linearGradient></defs><g transform="translate(${h} 0) rotate(90)" fill="none" stroke-linejoin="round">${DEMO.contours.map(c=>{const k=c.e%100===0;return `<path d="${c.d}" stroke="${k?'#4C6556':'#2F3F38'}" stroke-width="${k?1.2:.8}" opacity="${k?.7:.55}"/>`}).join('')}</g><rect width="${h}" height="${w}" fill="url(#tfade)"/></svg>`}
@@ -1063,7 +1080,8 @@ $('zform').onsubmit=async e=>{e.preventDefault();const q=$('zq').value.trim();if
     $('zres').innerHTML=fs.map((f,i)=>{const p=f.properties||{};const sub=[p.city||p.county,p.state,p.country].filter(Boolean).join(', ');return `<button class="ritem" data-i="${i}" type="button"><span><b>${esc(p.name||q)}</b><br><span class="mute small">${esc(sub)}</span></span></button>`}).join('');
     $('zres').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const f=fs[+b.dataset.i],[lo,la]=f.geometry.coordinates;$('zres').innerHTML='';$('zq').value='';await initGL();$('findPanel').hidden=true;gmap.flyTo({center:[lo,la],zoom:15,speed:1.6})})}
   catch(err){msg.textContent='No pude buscar. Revisa que tengas señal.'}};
-$('snap').onclick=()=>{snapOn=!snapOn;$('snap').setAttribute('aria-pressed',snapOn);$('snapv').textContent=snapOn?'Sí':'No'};
+$('snap').onclick=()=>{snapOn=!snapOn;$('snap').setAttribute('aria-pressed',snapOn);$('snapv').textContent=snapOn?'Sí':'No';marcas(ultLinea)};
+$('unitChg').textContent=unidad;$('unitChg').onclick=()=>ponUnidad(unidad==='km'?'mi':'km');
 $('undo').onclick=()=>{if(!anchors.length)return;anchors.pop();if(segs.length>=anchors.length&&segs.length)segs.pop();selI=-1;updCreate();editBar()};
 $('clr').onclick=()=>{anchors=[];segs=[];selI=-1;updCreate();editBar()};
 function editBar(){$('editBar').hidden=!editMode;$('editPts').setAttribute('aria-pressed',editMode);$('editDel').hidden=selI<0;
