@@ -101,7 +101,7 @@ button{cursor:pointer}
   </div>
   <button class="choice main" id="goNew2"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><path d="M17 3h4v4"/></svg></span><span><b>Crear trayecto</b><span style="color:#2E3A1A">Dibújalo en el mapa, punto por punto</span></span></button>
   <button class="choice" id="goTray"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span><b>Trayectos</b><span class="mute">Tus rutas guardadas y buscar las de otros</span></span></button>
-  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v26</span>
+  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v27</span>
 </section>
 
 <style>
@@ -171,6 +171,11 @@ button{cursor:pointer}
  .mItem{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 12px;border-radius:12px;border:1px solid #2A3833;background:#0E1412;color:var(--ink);font:600 15px Inter,system-ui,sans-serif;text-align:left}
 .mItem .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#1B2A1E;color:var(--acc);font-size:18px;flex:none}
 .mItem small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.poiPop .maplibregl-popup-content{background:#131C18;color:var(--ink);border:1px solid #2A3833;border-radius:10px;padding:8px 10px;font:13px Inter,system-ui,sans-serif;max-width:220px}.poiPop .maplibregl-popup-tip{display:none}
+.pGrp{font:700 13px Inter,system-ui,sans-serif;letter-spacing:.02em;margin-top:6px}
+.mGrid .mItem{font-size:13px;min-height:48px;padding:6px 8px;gap:8px}.mGrid .mItem .ic{width:30px;height:30px;font-size:16px}
+.poiDesc{flex-basis:100%;height:40px;border-radius:10px;border:1px solid #2A3833;background:#0E1412;color:var(--ink);padding:0 10px;font:16px Inter,system-ui,sans-serif}
+#poiBar{flex-wrap:wrap}
 .mGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .dRow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #22302B;font-size:14px}.dRow span{color:var(--mute)}
 #moreSheet{max-height:75vh;overflow:auto}
@@ -197,7 +202,7 @@ button{cursor:pointer}
       <div class="small mute" id="zmsg" hidden></div>
     </div>
     <div class="fsEdit" id="editBar" hidden><span id="editTxt" style="flex:1">Arrastra un punto para moverlo, o tócalo para eliminarlo.</span><button id="editDel" type="button" style="background:#2A1715;color:#F2B3A8" hidden>Eliminar punto</button><button id="editDone" type="button" style="background:var(--acc);color:#0E1412">Listo</button></div>
-    <div class="fsEdit" id="poiBar" hidden><span id="poiTxt" style="flex:1"></span><button id="poiDel" type="button" style="background:#2A1715;color:#F2B3A8" hidden>Borrar</button><button id="poiDone" type="button" style="background:var(--acc);color:#0E1412">Listo</button></div>
+    <div class="fsEdit" id="poiBar" hidden><span id="poiTxt" style="flex:1"></span><input class="poiDesc" id="poiDesc" type="text" maxlength="60" enterkeyhint="done" placeholder="Descripción breve (opcional)" aria-label="Descripción breve del punto" hidden><button id="poiDel" type="button" style="background:#2A1715;color:#F2B3A8" hidden>Borrar</button><button id="poiDone" type="button" style="background:var(--acc);color:#0E1412">Listo</button></div>
     <div class="fsHint" id="chint">Toca el punto de salida.</div>
     <div class="fsBottom">
       <div class="fsStats" id="cstats"></div>
@@ -506,7 +511,7 @@ function viewGeo(){const P=R.pts,F=[],fc=f=>({type:'FeatureCollection',features:
   pts.unshift({type:'Feature',properties:{t:'',start:true},geometry:{type:'Point',coordinates:[P[0][5],P[0][4]]}});
   const nt=Array.isArray(R.newTr)?R.newTr:[];
   const nl=nt.map((t,i)=>({type:'Feature',properties:{n:String(i+1)},geometry:{type:'LineString',coordinates:(t.aLL?[t.aLL]:[]).concat(t.pts,t.bLL?[t.bLL]:[]).map(q=>[q[1],q[0]])}}));
-  const ll=P.map(p=>[p[5],p[4]]);const pf=(R.pois||[]).map(p=>{const s=sobreRuta(p.la,p.lo,ll);return{type:'Feature',properties:{t:p.t,lab:p.t==='marcador'&&s?fmtDist(s[2]):''},geometry:{type:'Point',coordinates:[p.lo,p.la]}}});
+  const ll=P.map(p=>[p[5],p[4]]);const pf=(R.pois||[]).map(p=>{const s=sobreRuta(p.la,p.lo,ll);return{type:'Feature',properties:{t:POIT[p.t]?p.t:'general',lab:p.t==='marcador'&&s?fmtDist(s[2]):'',n:(POIT[p.t]||POIT.general).e+' '+(POIT[p.t]||POIT.general).n+(s?' · '+fmtDist(s[2]):''),d:p.d||''},geometry:{type:'Point',coordinates:[p.lo,p.la]}}});
   return{line:fc([line]),pts:fc(pts),nt:fc(nl),poi:fc(pf)}}
 async function drawMapGL(){await libs();const g=viewGeo(),b=routeBounds(R.pts);
   if(!vmap){vReady=(async()=>{vmap=niceMap('map',b);await new Promise(r=>vmap.once('load',r));
@@ -520,7 +525,7 @@ async function drawMapGL(){await libs();const g=viewGeo(),b=routeBounds(R.pts);
       vmap.addLayer({id:'vstart',type:'circle',source:'vpts',filter:['==',['get','start'],true],paint:{'circle-radius':8,'circle-color':'#D8F36A','circle-stroke-color':'#0E1412','circle-stroke-width':3}});
       vmap.addLayer({id:'vptc',type:'circle',source:'vpts',filter:['!=',['get','start'],true],paint:{'circle-radius':['case',['>',['length',['get','t']],2],17,11],'circle-color':'#0E1412','circle-stroke-color':'#D8F36A','circle-stroke-width':2.5}});
       vmap.addLayer({id:'vptl',type:'symbol',source:'vpts',filter:['!=',['get','start'],true],layout:{'text-field':['get','t'],'text-font':['Noto Sans Regular'],'text-size':12,'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#E8EDE9'}});
-      poiIconos(vmap);vmap.addSource('vpoi',{type:'geojson',data:g.poi});vmap.addLayer({id:'vpoi',type:'symbol',source:'vpoi',layout:{'icon-image':['concat','poi-',['get','t']],'icon-size':.5,'icon-allow-overlap':true,'icon-ignore-placement':true,'text-field':['get','lab'],'text-font':['Noto Sans Regular'],'text-size':11,'text-offset':[0,1.9],'text-optional':true},paint:{'text-color':'#FFFFFF','text-halo-color':'#0E1412','text-halo-width':1.6}});
+      poiIconos(vmap);vmap.addSource('vpoi',{type:'geojson',data:g.poi});vmap.addLayer({id:'vpoi',type:'symbol',source:'vpoi',layout:{'icon-image':['concat','poi-',['get','t']],'icon-size':.5,'icon-allow-overlap':true,'icon-ignore-placement':true,'text-field':['get','lab'],'text-font':['Noto Sans Regular'],'text-size':11,'text-offset':[0,1.9],'text-optional':true},paint:{'text-color':'#FFFFFF','text-halo-color':'#0E1412','text-halo-width':1.6}});vmap.on('click','vpoi',e=>{const f=e.features[0].properties;new maplibregl.Popup({closeButton:false,offset:16,className:'poiPop'}).setLngLat(e.lngLat).setHTML(`<b>${esc(f.n)}</b>${f.d?`<div>${esc(f.d)}</div>`:''}`).addTo(vmap)});
       aplicarEstilo(vmap);vmap.__key=null})();}
   await vReady;
   vmap.getSource('vline').setData(g.line);vmap.getSource('vnt').setData(g.nt);vmap.getSource('vpts').setData(g.pts);if(vmap.getSource('vpoi'))vmap.getSource('vpoi').setData(g.poi);
@@ -598,7 +603,7 @@ function gpxOut(){
   const x=s=>esc(s);
   let w='';lastPlan.forEach(o=>{const q=R.pts[o.p.i];const nm=(`P${o.p.n} `+(o.food?o.food.replace('Gel o snack','Gel').replace(' + ',' ').replace(' ml','ml'):o.p.k)).slice(0,15);w+=`<wpt lat="${q[4]}" lon="${q[5]}"><ele>${q[3].toFixed(1)}</ele><name>${x(nm)}</name><desc>${x(o.p.k+' · paso '+clock(cfg.start+o.at/60))}</desc></wpt>\n`});
   {const ll=R.pts.map(q=>[q[5],q[4]]);(R.pois||[]).forEach(p=>{const s=sobreRuta(p.la,p.lo,ll),T=POIT[p.t]||POIT.general;const nm=(p.t==='marcador'&&s?fmtDist(s[2]):T.n).slice(0,15);
-    w+=`<wpt lat="${p.la.toFixed(6)}" lon="${p.lo.toFixed(6)}"><name>${x(nm)}</name><desc>${x(T.n+(s?' · '+fmtDist(s[2]):''))}</desc><sym>${T.sym}</sym></wpt>\n`})}
+    w+=`<wpt lat="${p.la.toFixed(6)}" lon="${p.lo.toFixed(6)}"><name>${x(nm)}</name><desc>${x((p.d?p.d+' · ':'')+T.n+(s?' · '+fmtDist(s[2]):''))}</desc><sym>${T.sym}</sym><type>${T.gt}</type></wpt>\n`})}
   const trk=R.pts.map(q=>`<trkpt lat="${q[4]}" lon="${q[5]}"><ele>${q[3].toFixed(1)}</ele></trkpt>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Luciernaga" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${x(R.name)}</name></metadata>\n${w}<trk><name>${x(R.name)}</name><trkseg>\n${trk}\n</trkseg></trk>\n</gpx>\n`;
 }
@@ -1047,7 +1052,12 @@ function calcSeg(k){const pa=anchors[k],a=anchors[k+1];if(!pa||!a)return;const s
     .catch(()=>{let loc=null;try{if(gmap.getZoom()>=13)loc=routeLL(pa,a)}catch(e){}if(loc){loc[0]=pa.slice();loc[loc.length-1]=a.slice();seg.splice(0,seg.length,...loc)}else seg.straight=true})
     .finally(()=>{seg.pending=false;if(segs.includes(seg))updCreate()})}
 /* Puntos de trayecto: agua, información, servicio, marcador de distancia, general */
-const POIT={general:{n:'Punto general',e:'📍',c:'#D8F36A',sym:'Flag, Green'},agua:{n:'Agua',e:'💧',c:'#5BB8F0',sym:'Drinking Water'},info:{n:'Información',e:'ℹ️',c:'#B39BF2',sym:'Information'},servicio:{n:'Servicio',e:'🏪',c:'#F2B84B',sym:'Restroom'},marcador:{n:'Marcador de distancia',e:'📏',c:'#FFFFFF',sym:'Mile Marker'}};
+const POIG=[['General','#D8F36A',[['general','Punto general','📍','Generic','Flag, Green'],['agua','Agua','💧','Water','Drinking Water'],['info','Información','ℹ️','Generic','Information'],['servicio','Servicio','🏪','Generic','Convenience Store'],['marcador','Marcador de distancia','📏','Generic','Mile Marker']]],
+ ['Punto de avituallamiento','#7FD88F',[['avit','Punto de avituallamiento','🧺','Aid Station','Food Source'],['auxilios','Primeros auxilios','⛑️','First Aid','Medical Facility'],['comida','Comida','🍲','Food','Restaurant'],['gel','Gel energético','⚡','Energy Gel','Food Source'],['bebida','Bebida deportiva','🥤','Sports Drink','Drinking Water']]],
+ ['Personal','#5BB8F0',[['bano','Baño','🚻','Toilet','Restroom'],['ducha','Ducha','🚿','Shower','Shower'],['nav','Ayuda de navegación','🧭','Navaid','Navaid, White'],['transporte','Transporte','🚌','Transport','Ground Transportation']]],
+ ['Lugares representativos','#E8D27A',[['control','Control','⏱️','Checkpoint','Flag, Blue'],['camping','Camping','⛺','Campsite','Campground'],['refugio','Refugio','🛖','Shelter','Lodge'],['descanso','Área de descanso','🪑','Rest Area','Rest Area'],['cima','Cima','⛰️','Summit','Summit'],['tunel','Túnel','🚇','Tunnel','Tunnel'],['puente','Puente','🌉','Bridge','Bridge'],['mirador','Mirador','🔭','Overlook','Scenic Area'],['tienda','Tienda','🛒','Store','Shopping Center']]],
+ ['Obstáculos','#F2836B',[['alerta','Alerta','⚠️','Alert','Danger Area'],['peligro','Peligro','☠️','Danger','Skull and Crossbones'],['derrumbe','Derrumbe','🪨','Rock Fall','Danger Area'],['obstaculo','Obstáculo','🚧','Obstacle','Danger Area'],['pasonivel','Paso a nivel','🛤️','Crossing','Crossing'],['pendiente','Inclinación pronunciada','📈','Steep Incline','Danger Area'],['curva','Curva pronunciada','↪️','Sharp Curve','Danger Area'],['obsini','Inicio obstáculo','🚩','Obstacle Start','Flag, Red'],['obsfin','Fin obstáculo','🏁','Obstacle End','Flag, Green']]]];
+const POIT={};POIG.forEach(([g,c,L])=>L.forEach(([k,n,e,gt,sym])=>POIT[k]={n,e,c,gt,sym,g}));
 function poiIconos(m){Object.entries(POIT).forEach(([k,v])=>{if(m.hasImage('poi-'+k))return;const s=64,c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');
   x.beginPath();x.arc(s/2,s/2,s/2-4,0,7);x.fillStyle='#0E1412';x.fill();x.lineWidth=5;x.strokeStyle=v.c;x.stroke();
   x.font='30px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle=v.c;x.fillText(v.e,s/2,s/2+2);
@@ -1061,10 +1071,12 @@ function ponerPoi(t,la,lo){const s=sobreRuta(la,lo);if(!s){$('chint').textConten
   if(s[3]>150){$('chint').textContent='Toca más cerca de la ruta para poner el punto.';return}
   pois.push({t,la:s[0],lo:s[1]});poiMode=null;poiSel=pois.length-1;updDraw();poiBar()}
 function dibPois(){if(!(gmap&&gmap.getSource('poi')))return;gmap.getSource('poi').setData({type:'FeatureCollection',features:pois.map((p,k)=>{const s=sobreRuta(p.la,p.lo);
-  return{type:'Feature',properties:{t:p.t,k,sel:k===poiSel,lab:p.t==='marcador'&&s?fmtDist(s[2]):''},geometry:{type:'Point',coordinates:[p.lo,p.la]}}})})}
-function poiBar(){const b=$('poiBar');if(poiMode){b.hidden=false;$('poiTxt').textContent=`${POIT[poiMode].e} Toca la ruta donde va: ${POIT[poiMode].n}.`;$('poiDel').hidden=true;$('poiDone').textContent='Cancelar';return}
-  if(poiSel>=0&&pois[poiSel]){const p=pois[poiSel],s=sobreRuta(p.la,p.lo);b.hidden=false;$('poiTxt').textContent=`${POIT[p.t].e} ${POIT[p.t].n}${s?' · en '+fmtDist(s[2]):''}`;$('poiDel').hidden=false;$('poiDone').textContent='Listo';return}
-  b.hidden=true}
+  return{type:'Feature',properties:{t:POIT[p.t]?p.t:'general',k,sel:k===poiSel,lab:p.t==='marcador'&&s?fmtDist(s[2]):''},geometry:{type:'Point',coordinates:[p.lo,p.la]}}})})}
+function poiBar(){const b=$('poiBar');if(poiMode){b.hidden=false;$('poiDesc').hidden=true;$('poiTxt').textContent=`${POIT[poiMode].e} Toca la ruta donde va: ${POIT[poiMode].n}.`;$('poiDel').hidden=true;$('poiDone').textContent='Cancelar';return}
+  if(poiSel>=0&&pois[poiSel]){const p=pois[poiSel],s=sobreRuta(p.la,p.lo),T=POIT[p.t]||POIT.general;b.hidden=false;$('poiTxt').textContent=`${T.e} ${T.n}${s?' · en '+fmtDist(s[2]):''}`;$('poiDel').hidden=false;$('poiDone').textContent='Listo';const d=$('poiDesc');d.hidden=false;d.value=p.d||'';d.dataset.k=poiSel;return}
+  b.hidden=true;$('poiDesc').hidden=true}
+$('poiDesc').oninput=()=>{const p=pois[+$('poiDesc').dataset.k];if(p)p.d=$('poiDesc').value.slice(0,60)};
+$('poiDesc').onkeydown=e=>{if(e.key==='Enter')$('poiDesc').blur()};
 $('poiDone').onclick=()=>{poiMode=null;poiSel=-1;updDraw();poiBar()};
 $('poiDel').onclick=()=>{if(poiSel>=0)pois.splice(poiSel,1);poiSel=-1;updDraw();poiBar()};
 /* Invertir y ida y vuelta: reutilizan los tramos ya calculados */
@@ -1082,12 +1094,12 @@ function abrirMas(v){const S=$('moreSheet'),B=$('moreBody');S.hidden=false;$('sa
       <div class="dRow"><span>Distancia</span><b>${fmtDist(L)}</b></div><div class="dRow"><span>Desnivel + / −</span><b>${fmtInt(up)} m / ${fmtInt(dn)} m</b></div>
       <div class="dRow"><span>Puntos de la ruta</span><b>${anchors.length}</b></div>
       <div class="dRow" style="border:0"><span>Puntos de trayecto</span><b>${pois.length}</b></div>
-      ${pois.map((p,k)=>{const s=sobreRuta(p.la,p.lo);return`<div class="dRow"><span>${POIT[p.t].e} ${POIT[p.t].n}${s?' · '+fmtDist(s[2]):''}</span><button type="button" data-k="${k}" class="dDel" style="border:0;background:none;color:#F2B3A8;font-weight:700">Borrar</button></div>`}).join('')}
+      ${pois.map((p,k)=>{const s=sobreRuta(p.la,p.lo);const T=POIT[p.t]||POIT.general;return`<div class="dRow"><span>${T.e} ${T.n}${s?' · '+fmtDist(s[2]):''}${p.d?`<br><i style="font-size:12px">${esc(p.d)}</i>`:''}</span><button type="button" data-k="${k}" class="dDel" style="border:0;background:none;color:#F2B3A8;font-weight:700">Borrar</button></div>`}).join('')}
       <button class="ghost" id="dBack" type="button">← Volver</button>`;
     $('dname').oninput=()=>{$('cname').value=$('dname').value};$('dTipo').onclick=()=>{S.hidden=true;$('ctypeChg').click()};$('dBack').onclick=()=>abrirMas();
     B.querySelectorAll('.dDel').forEach(b=>b.onclick=()=>{pois.splice(+b.dataset.k,1);poiSel=-1;updDraw();poiBar();abrirMas('det')});return}
   if(v==='poi'){$('moreTit').textContent='Añadir punto de trayecto';
-    B.innerHTML=`<div class="small mute">Elige el tipo y luego toca la ruta donde va.</div><div class="mGrid">${Object.entries(POIT).map(([k,p])=>`<button class="mItem" type="button" data-t="${k}"><span class="ic" style="color:${p.c}">${p.e}</span>${p.n}</button>`).join('')}</div><button class="ghost" id="dBack" type="button">← Volver</button>`;
+    B.innerHTML=`<div class="small mute">Elige el tipo y luego toca la ruta donde va.</div>${POIG.map(([g,c,L])=>`<div class="pGrp" style="color:${c}">${g}</div><div class="mGrid">${L.map(([k,n,e])=>`<button class="mItem" type="button" data-t="${k}"><span class="ic" style="border:1.5px solid ${c}">${e}</span>${n}</button>`).join('')}</div>`).join('')}<button class="ghost" id="dBack" type="button">← Volver</button>`;
     B.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(anchors.length<2){abrirMas();$('moreMsg').hidden=false;$('moreMsg').textContent='Primero dibuja el trayecto; los puntos van sobre la ruta.';return}
       if(editMode){editMode=false;selI=-1;editBar()}poiMode=b.dataset.t;poiSel=-1;S.hidden=true;updDraw();poiBar()});$('dBack').onclick=()=>abrirMas();return}
   $('moreTit').textContent='Opciones';
@@ -1166,7 +1178,7 @@ $('csave').onclick=()=>{const say=s=>{$('cmsg').hidden=false;$('cmsg').textConte
   if(cpts.length<3||cpts[cpts.length-1][0]<200){say('Dibuja al menos unos 200 m de trayecto antes de guardar.');return}
   const a=leerAutor('cf');if(!a){say('Escribe tu nombre y tu apellido (son obligatorios).');return}
   const nm=$('cname').value.trim();if(!nm){say('Ponle un nombre al trayecto.');$('cname').focus();return}
-  const t=nuevoMio({origen:'creado',nombre:nm,tipo:ctype||'trail',autor:a,ll:cpts.map(p=>[p[4],p[5],p[3]]),pois:pois.map(p=>({t:p.t,la:p.la,lo:p.lo}))});
+  const t=nuevoMio({origen:'creado',nombre:nm,tipo:ctype||'trail',autor:a,ll:cpts.map(p=>[p[4],p[5],p[3]]),pois:pois.map(p=>({t:p.t,la:p.la,lo:p.lo,d:(p.d||'').trim()}))});
   $('saveSheet').hidden=true;fsLock(false);load(rFromMine(t));anchors=[];segs=[];pois=[];poiSel=-1;poiMode=null;poiBar();$('cname').value='';$('cmsg').hidden=true;updCreate();setMode('V');guardarYPublicar(t,$('ownMsg'))};
 
 load(MY[0].r());topoBg();setMode('H');osmReturn();setTimeout(publicarPendientes,1500);
