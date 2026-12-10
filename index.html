@@ -101,7 +101,7 @@ button{cursor:pointer}
   </div>
   <button class="choice main" id="goNew2"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><path d="M17 3h4v4"/></svg></span><span><b>Crear trayecto</b><span style="color:#2E3A1A">Dibújalo en el mapa, punto por punto</span></span></button>
   <button class="choice" id="goTray"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span><b>Trayectos</b><span class="mute">Tus rutas guardadas y buscar las de otros</span></span></button>
-  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v29</span>
+  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v30</span>
 </section>
 
 <style>
@@ -602,7 +602,7 @@ $('tB').onclick=()=>tab('B');$('tC').onclick=()=>tab('C');$('tK').onclick=()=>ta
 
 function gpxOut(){
   const x=s=>esc(s);
-  let w='';lastPlan.forEach(o=>{const q=R.pts[o.p.i];const nm=(`P${o.p.n} `+(o.food?o.food.replace('Gel o snack','Gel').replace(' + ',' ').replace(' ml','ml'):o.p.k)).slice(0,15);w+=`<wpt lat="${q[4]}" lon="${q[5]}"><ele>${q[3].toFixed(1)}</ele><name>${x(nm)}</name><desc>${x(o.p.k+' · paso '+clock(cfg.start+o.at/60))}</desc></wpt>\n`});
+  let w='';if(window.PLAN_WPT)lastPlan.forEach(o=>{const q=R.pts[o.p.i];const nm=(`P${o.p.n} `+(o.food?o.food.replace('Gel o snack','Gel').replace(' + ',' ').replace(' ml','ml'):o.p.k)).slice(0,15);w+=`<wpt lat="${q[4]}" lon="${q[5]}"><ele>${q[3].toFixed(1)}</ele><name>${x(nm)}</name><desc>${x(o.p.k+' · paso '+clock(cfg.start+o.at/60))}</desc></wpt>\n`});
   {const ll=R.pts.map(q=>[q[5],q[4]]);(R.pois||[]).forEach(p=>{const s=sobreRuta(p.la,p.lo,ll),T=POIT[p.t]||POIT.general;const nm=(p.t==='marcador'&&s?fmtDist(s[2]):T.n).slice(0,15);
     w+=`<wpt lat="${p.la.toFixed(6)}" lon="${p.lo.toFixed(6)}"><name>${x(nm)}</name><desc>${x((p.d?p.d+' · ':'')+T.n+(s?' · '+fmtDist(s[2]):''))}</desc><sym>${T.sym}</sym><type>${T.gt}</type></wpt>\n`})}
   const trk=R.pts.map(q=>`<trkpt lat="${q[4]}" lon="${q[5]}"><ele>${q[3].toFixed(1)}</ele></trkpt>`).join('\n');
