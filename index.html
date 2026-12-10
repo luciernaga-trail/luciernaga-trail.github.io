@@ -19,11 +19,11 @@
 /* VOICE: app de montaña de noche, clara y táctil · IDEA: la ficha de una ruta que llevas en el bolsillo
    PICTURE: mapa real con curvas de nivel y la ruta brillando · COLOUR: noche #0E1412, luz #D8F36A
    TYPE: Space Grotesk para cifras, Inter para texto · LAYOUT: una columna de celular, máx. 520px */
-:root{color-scheme:dark;--bg:#0E1412;--card:#151D1A;--line:#2A3531;--ink:#E8EDE9;--mute:#9AA8A2;--acc:#D8F36A;--acc2:#1B2A1E;--warn:#E0A55E;--bad:#F2B3A8}
+:root{--sat:env(safe-area-inset-top,0px);color-scheme:dark;--bg:#0E1412;--card:#151D1A;--line:#2A3531;--ink:#E8EDE9;--mute:#9AA8A2;--acc:#D8F36A;--acc2:#1B2A1E;--warn:#E0A55E;--bad:#F2B3A8}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:50;pointer-events:none}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--sat);background:var(--bg);z-index:50;pointer-events:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
+.wrap{max-width:520px;margin:0 auto;padding:calc(14px + var(--sat)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
 h1,h2{font-family:'Space Grotesk',sans-serif;margin:0;line-height:1.1}
 h1{font-size:28px;text-wrap:balance}h2{font-size:19px}
 .mute{color:var(--mute)}.small{font-size:13px}
@@ -39,7 +39,7 @@ button{cursor:pointer}
 <div class="wrap">
 
 <style>
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:40;background:var(--bg);margin:calc(-14px - env(safe-area-inset-top)) -16px 0;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid rgba(255,255,255,.04)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:40;background:var(--bg);margin:calc(-14px - var(--sat)) -16px 0;padding:calc(10px + var(--sat)) 16px 10px;border-bottom:1px solid rgba(255,255,255,.04)}
 .brand{display:flex;align-items:center;gap:8px;font-family:'Space Grotesk';font-weight:700}
 .dot{width:10px;height:10px;border-radius:5px;background:var(--acc);box-shadow:0 0 12px var(--acc)}
 .up{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:12px;border:1px solid #3A4742;background:var(--card);font-weight:600;font-size:14px}
@@ -51,6 +51,15 @@ button{cursor:pointer}
 .stat span{font-size:12px;color:var(--mute)}
 @media(max-width:400px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<script>
+/* Margen superior seguro: iOS 26 a veces da 0 en la app instalada aunque la pantalla quede bajo la barra de estado */
+(function(){function fix(){const r=document.documentElement;r.style.removeProperty('--sat');
+ const p=document.createElement('div');p.style.cssText='position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden';document.body.appendChild(p);const h=p.getBoundingClientRect().height;p.remove();
+ const sa=window.navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+ const bajo=window.innerHeight>=screen.height-2&&screen.width<screen.height;
+ if(sa&&bajo&&h<20){r.style.setProperty('--sat',(screen.height>=812?54:20)+'px')}}
+ if(document.body)fix();else addEventListener('DOMContentLoaded',fix);addEventListener('resize',()=>setTimeout(fix,60));addEventListener('orientationchange',()=>setTimeout(fix,300));addEventListener('pageshow',fix)})();
+</script>
 <div class="top">
   <button class="back" id="home" hidden aria-label="Volver al inicio"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Inicio</button>
   <div class="brand"><svg width="30" height="30" viewBox="0 0 400 400" role="img" aria-label="Símbolo Luciérnaga: círculo con montañas y un sendero que termina en una luz"><defs><radialGradient id="gbdtop" cx="243.9" cy="134.1" r="74" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#D8F36A" stop-opacity=".55"/><stop offset="1" stop-color="#D8F36A" stop-opacity="0"/></radialGradient><clipPath id="kbdtop"><circle cx="200" cy="200" r="172"/></clipPath></defs>
@@ -92,7 +101,7 @@ button{cursor:pointer}
   </div>
   <button class="choice main" id="goNew2"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><path d="M17 3h4v4"/></svg></span><span><b>Crear trayecto</b><span style="color:#2E3A1A">Dibújalo en el mapa, punto por punto</span></span></button>
   <button class="choice" id="goTray"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span><b>Trayectos</b><span class="mute">Tus rutas guardadas y buscar las de otros</span></span></button>
-  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v22</span>
+  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v23</span>
 </section>
 
 <style>
@@ -133,18 +142,18 @@ button{cursor:pointer}
 <style>
 .fs{position:fixed;inset:0;z-index:60;background:#0E1412}
 .estPanel{position:absolute;right:58px;top:10px;z-index:5;background:rgba(22,32,28,.97);border:1px solid #2A3833;border-radius:14px;padding:10px;width:min(300px,calc(100% - 80px))}
-.fs .estPanel{top:calc(56px + env(safe-area-inset-top))}
+.fs .estPanel{top:calc(56px + var(--sat))}
 [data-estilo=claro] .fsHint,[data-estilo=topo] .fsHint{background:rgba(14,20,18,.82)}
 .fs:has(.estPanel) .fsHint{display:none}
 .fs .cmapgl{position:absolute;inset:0;height:auto;min-height:0;border-radius:0}
-.fsTop{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:flex;gap:8px;align-items:center;pointer-events:none}
+.fsTop{position:absolute;left:0;right:0;top:0;padding:calc(10px + var(--sat)) 12px 0;display:flex;gap:8px;align-items:center;pointer-events:none}
 .fsTop>*{pointer-events:auto}
 .fbtn{width:44px;height:44px;border-radius:12px;border:1px solid #2A3833;background:rgba(22,32,28,.92);color:var(--ink);font-size:18px;display:grid;place-items:center;flex:none}
 .fchip{height:44px;padding:0 14px;border-radius:999px;border:1px solid #3B5A2C;background:rgba(30,36,25,.95);color:#C8DD8A;font-weight:700;margin-right:auto}
-.fsPanel{position:absolute;left:12px;right:62px;top:calc(62px + env(safe-area-inset-top));background:rgba(22,32,28,.97);border:1px solid #2A3833;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto}
-.fsHint{position:absolute;left:12px;right:64px;top:calc(62px + env(safe-area-inset-top));background:rgba(14,20,18,.82);color:#D9E2DD;font-size:13px;padding:8px 12px;border-radius:10px;pointer-events:none}
+.fsPanel{position:absolute;left:12px;right:62px;top:calc(62px + var(--sat));background:rgba(22,32,28,.97);border:1px solid #2A3833;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto}
+.fsHint{position:absolute;left:12px;right:64px;top:calc(62px + var(--sat));background:rgba(14,20,18,.82);color:#D9E2DD;font-size:13px;padding:8px 12px;border-radius:10px;pointer-events:none}
 .fsPanel:not([hidden])~.fsHint{display:none}
-.fs .maplibregl-ctrl-top-right{top:calc(56px + env(safe-area-inset-top))}
+.fs .maplibregl-ctrl-top-right{top:calc(56px + var(--sat))}
 .fs .maplibregl-ctrl-bottom-right,.fs .maplibregl-ctrl-bottom-left{bottom:calc(196px + env(safe-area-inset-bottom))}
 .fsBottom{position:absolute;left:0;right:0;bottom:0;background:rgba(18,26,23,.97);border-top:1px solid #2A3833;border-radius:18px 18px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
 .fsStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -152,7 +161,7 @@ button{cursor:pointer}
 .fsStats .stat span{font-size:11px}.fsStats .stat b{font-size:18px}
 .fsBtns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .fsb{font-size:11px!important}
-.fsEdit{position:absolute;left:12px;right:64px;top:calc(62px + env(safe-area-inset-top));background:rgba(22,32,28,.97);border:1px solid #3B5A2C;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;font-size:13px}
+.fsEdit{position:absolute;left:12px;right:64px;top:calc(62px + var(--sat));background:rgba(22,32,28,.97);border:1px solid #3B5A2C;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;font-size:13px}
 .fsEdit[hidden]{display:none}
 .fsEdit:not([hidden])~.fsHint,.fsEdit:not([hidden])+.fsHint{display:none}
 .fsEdit button{flex:none;height:38px;padding:0 12px;border-radius:10px;border:0;font-weight:700}
