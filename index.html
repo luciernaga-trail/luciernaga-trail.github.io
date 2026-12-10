@@ -101,7 +101,7 @@ button{cursor:pointer}
   </div>
   <button class="choice main" id="goNew2"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20c4-1 4-7 8-8s5-6 8-8"/><circle cx="4" cy="20" r="1.5"/><path d="M17 3h4v4"/></svg></span><span><b>Crear trayecto</b><span style="color:#2E3A1A">Dibújalo en el mapa, punto por punto</span></span></button>
   <button class="choice" id="goTray"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span><b>Trayectos</b><span class="mute">Tus rutas guardadas y buscar las de otros</span></span></button>
-  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v28</span>
+  <span class="badge" style="align-self:flex-start">Versión de prueba · Fase 1 · v29</span>
 </section>
 
 <style>
@@ -326,7 +326,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .stopsel select{height:36px;border-radius:8px;border:1px solid var(--line);background:#0E1412;color:var(--ink);font-size:14px;padding:0 6px}
 .food{display:inline-block;margin-top:4px;font-size:12px;background:#2A2A14;color:#ECFAB0;border-radius:6px;padding:2px 7px}
 </style>
-<section class="own" style="display:flex;flex-direction:column;gap:10px">
+<section class="own oculto" id="pasoSec" style="display:flex;flex-direction:column;gap:10px">
   <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Puntos de paso</h2><span class="mute small">Comida: plan general</span></div>
   <div class="tbl" id="tbl"></div>
   <div class="mute small">Plan general: comer algo cada 40–45 min y tomar unos 500 ml de agua por hora. Ajústalo a lo que te funciona.</div>
